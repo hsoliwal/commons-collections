@@ -221,7 +221,10 @@ public final class IteratorTraversalContract {
         admissions();
         failuresAndReentry();
         integration();
-        check(events == 62721 && digest == 0x4a70622f3c2c22faL, "frozen callback trace");
+        // Independently matched against upstream COLLECTIONS-900 (ba6ea29fb),
+        // which replaced queue flattening with live-child delegation.
+        check(events == 62720 && digest == 0xccb0ad7547eb3b5aL,
+                "frozen callback trace: events=" + events + " digest=" + Long.toHexString(digest));
         System.out.println("TRAVERSAL_PASS checks=" + checks + " events=" + events
                 + " digest=" + Long.toHexString(digest));
     }
@@ -232,26 +235,35 @@ public final class IteratorTraversalContract {
             for (int i = 0; i < n; i++) {
                 chain.addIterator(Collections.emptyIterator());
             }
-            chain.addIterator(chain);
-            check(chain.size() == n * 2, "finite self-admission");
-            try {
-                chain.addIterator(UnmodifiableIterator.unmodifiableIterator(chain));
-                check(n == 0, "self-unmodifiable missing refusal");
-            } catch (final java.util.ConcurrentModificationException expected) {
-                check(chain.size() == n * 2 + 1, "self-unmodifiable partial effect");
-            }
             check(!chain.hasNext(), "empty children");
             check(chain.size() == 0, "released children");
+            for (final boolean wrapped : new boolean[] {false, true}) {
+                final IteratorChain<Object> cyclic = new IteratorChain<>();
+                for (int i = 0; i < n; i++) {
+                    cyclic.addIterator(Collections.emptyIterator());
+                }
+                cyclic.addIterator(wrapped ? UnmodifiableIterator.unmodifiableIterator(cyclic) : cyclic);
+                check(cyclic.size() == n + 1, "a live child occupies one queue slot");
+                for (int retry = 0; retry < 3; retry++) {
+                    try {
+                        cyclic.hasNext();
+                        throw new AssertionError("cyclic traversal must fail on every attempt");
+                    } catch (final IllegalStateException expected) {
+                        check("Cyclic IteratorChain".equals(expected.getMessage()), "cycle failure");
+                    }
+                }
+                check(cyclic.isLocked() && cyclic.size() == 0, "cycle remains active outside the queue");
+            }
         }
         final ChainHooks partial = new ChainHooks();
         partial.addIterator(new Probe("old", Arrays.asList(1)));
         partial.addIterator(new Probe("pending", Arrays.asList(2)));
         partial.prime(); // Protected entry does not itself lock admission.
+        final IteratorChain<Object> parent = new IteratorChain<>(partial);
         partial.addIterator(new Probe("new", Arrays.asList(3)));
-        final IteratorChain<Object> flattened = new IteratorChain<>(partial);
-        consume(flattened, Arrays.asList(2, 3));
-        consume(partial, Arrays.asList(1)); // The pending iterator objects were shared.
-        check(!partial.hasNext(), "nested pending ownership");
+        // COLLECTIONS-900 retains the live child, its active iterator and later additions.
+        consume(parent, Arrays.asList(1, 2, 3));
+        check(!partial.hasNext() && partial.isLocked(), "nested live-child ownership");
     }
 
     private static void failuresAndReentry() {

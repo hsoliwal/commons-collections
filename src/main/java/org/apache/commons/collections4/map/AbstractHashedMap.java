@@ -813,6 +813,11 @@ public class AbstractHashedMap<K, V> extends AbstractMap<K, V> implements Iterab
      */
     @Override
     public boolean containsValue(final Object value) {
+        // An initialized empty HashedMap has no values regardless of capacity.
+        // Other owners retain their entry hooks and null-storage failures.
+        if (size == 0 && data != null && getClass() == HashedMap.class) {
+            return false;
+        }
         if (value == null) {
             for (final HashEntry<K, V> element : data) {
                 HashEntry<K, V> entry = element;

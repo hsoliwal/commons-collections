@@ -23,6 +23,7 @@ import java.io.ObjectOutputStream;
 import java.lang.reflect.Array;
 import java.util.Collection;
 import java.util.ConcurrentModificationException;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -260,8 +261,9 @@ public abstract class AbstractMapBag<E> implements Bag<E> {
     /**
      * Only exact HashBag-to-HashBag transfers of stable JDK value keys can
      * replace repeated iterator callbacks with the already-owned counts.
-     * Subclasses, custom equals/hashCode keys and self-add retain the
-     * original per-occurrence dispatch, including partial failures.
+     * Subclasses, substituted backing maps, custom equals/hashCode keys and
+     * self-add retain the original per-occurrence dispatch, including partial
+     * failures.
      */
     private boolean canAggregateBagCounts(final Collection<?> collection) {
         if (collection == null || collection == this || getClass() != HashBag.class
@@ -270,7 +272,11 @@ public abstract class AbstractMapBag<E> implements Bag<E> {
         }
         final HashBag<?> source = (HashBag<?>) collection;
         final Map<?, MutableInteger> sourceMap = source.getMap();
-        if ((long) sourceMap.size() * 8L > collection.size()) {
+        // Protected deserialization can replace either backing map with an
+        // implementation whose lookups or entry traversal invoke callbacks.
+        if (map == null || map.getClass() != HashMap.class
+                || sourceMap == null || sourceMap.getClass() != HashMap.class
+                || (long) sourceMap.size() * 8L > collection.size()) {
             return false;
         }
         return canAggregateBagCountsRest(sourceMap);
