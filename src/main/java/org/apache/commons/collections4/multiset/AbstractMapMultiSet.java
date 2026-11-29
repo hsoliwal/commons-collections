@@ -21,9 +21,11 @@ import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.lang.reflect.Array;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.ConcurrentModificationException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 
@@ -395,8 +397,9 @@ public abstract class AbstractMapMultiSet<E> extends AbstractMultiSet<E> {
 
     /**
      * Source and destination must be unmodified exact HashMultiSets. The
-     * fallback protects subclasses, self-iteration, and user hash/equals
-     * callbacks, which the original expanded iterator invokes repeatedly.
+     * fallback protects subclasses, substituted backing maps, self-iteration,
+     * and user hash/equals callbacks, which the original expanded iterator
+     * invokes repeatedly.
      */
     private boolean canAggregateMultiSetCounts(final Collection<?> coll) {
         if (coll == null || coll == this || getClass() != HashMultiSet.class
@@ -405,7 +408,11 @@ public abstract class AbstractMapMultiSet<E> extends AbstractMultiSet<E> {
         }
         final HashMultiSet<?> source = (HashMultiSet<?>) coll;
         final Map<?, MutableInteger> counts = source.getMap();
-        if ((long) counts.size() * 8L > coll.size()) {
+        // Protected map substitution can introduce callbacks in either owner.
+        // Check the maps before invoking their size or iteration methods.
+        if (map == null || map.getClass() != HashMap.class
+                || counts == null || counts.getClass() != HashMap.class
+                || (long) counts.size() * 8L > coll.size()) {
             return false;
         }
         for (final Map.Entry<?, MutableInteger> entry : counts.entrySet()) {
@@ -422,16 +429,21 @@ public abstract class AbstractMapMultiSet<E> extends AbstractMultiSet<E> {
      * callback checks apply to this multiset rather than the membership source.
      */
     private boolean canRetainMultiSetCounts(final Collection<?> coll) {
-        if (coll == null || getClass() != HashMultiSet.class || coll.getClass() != HashMultiSet.class
-                || size < 128) {
+        if (coll == null || getClass() != HashMultiSet.class || size < 128) {
             return false;
         }
-        final Map<?, MutableInteger> retainedMap = ((HashMultiSet<?>) coll).getMap();
-        // Protected map substitution can introduce callbacks even in exact owners.
-        // Check the maps before invoking their size or iteration methods.
-        if (map == null || map.getClass() != HashMap.class
-                || retainedMap == null || retainedMap.getClass() != HashMap.class
-                || (long) map.size() * 8L > size) {
+        if (coll.getClass() == HashMultiSet.class) {
+            final Map<?, MutableInteger> retainedMap = ((HashMultiSet<?>) coll).getMap();
+            // Protected map substitution can introduce membership callbacks.
+            if (retainedMap == null || retainedMap.getClass() != HashMap.class) {
+                return false;
+            }
+        } else if (coll.getClass() != HashSet.class && coll.getClass() != ArrayList.class) {
+            return false;
+        }
+        // Check the owner before invoking its size or iteration methods. Exact
+        // JDK membership collections only invoke the immutable query's methods.
+        if (map == null || map.getClass() != HashMap.class || (long) map.size() * 8L > size) {
             return false;
         }
         for (final Map.Entry<E, MutableInteger> entry : map.entrySet()) {
@@ -637,8 +649,9 @@ public abstract class AbstractMapMultiSet<E> extends AbstractMultiSet<E> {
 
     /**
      * Retains all occurrences of elements contained in the given collection.
-     * Exact HashMultiSet peers with stable value keys can test membership once
-     * per stored count, without expanding repeated occurrences.
+     * Exact HashMultiSets with stable value keys can test exact HashMultiSet,
+     * HashSet and ArrayList membership once per stored count, without expanding
+     * repeated occurrences.
      *
      * @param coll the collection of elements to retain
      * @return true if this multiset changed
