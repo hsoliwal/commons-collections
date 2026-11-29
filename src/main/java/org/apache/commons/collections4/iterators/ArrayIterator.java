@@ -185,9 +185,9 @@ public class ArrayIterator<E> implements ResettableIterator<E> {
 
     private E nextRest() {
         // Constructor-validated primitive ranges use direct typed loads.
-        // Overridden hasNext() and package-local cursor corruption can admit
-        // an invalid index: retain the original Array.get exception message.
-        if (index >= 0 && index < endIndex) {
+        // Overridden bounds checks, hasNext() and package-local cursor corruption
+        // can admit an invalid index: retain the original Array.get failure.
+        if (index >= 0 && index < endIndex && index < Array.getLength(array)) {
             return (E) primitiveAt(array, index++);
         }
         return (E) Array.get(array, index++);
@@ -196,7 +196,7 @@ public class ArrayIterator<E> implements ResettableIterator<E> {
     /**
      * Read all eight primitive array kinds through direct typed lanes, avoiding
      * java.lang.reflect.Array.get and retaining its boxing types. Callers only
-     * use this while a constructor-validated index remains within the slice;
+     * use this while an index remains within both the slice and backing array;
      * overridden bounds callbacks still delegate to Array.get for failures.
      */
     static Object primitiveAt(final Object source, final int position) {

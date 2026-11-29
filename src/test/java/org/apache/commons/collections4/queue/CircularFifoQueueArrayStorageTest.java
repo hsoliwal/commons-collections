@@ -274,7 +274,8 @@ class CircularFifoQueueArrayStorageTest {
         final Class<?> original = oracle.originalClass("queue.CircularFifoQueue");
         assertEquals(surface(original),
                 declaredSurfaceWithExactArrayOverrides(original, CircularFifoQueue.class));
-        assertEquals(effectiveSurface(original), effectiveSurface(CircularFifoQueue.class));
+        assertEquals(effectiveSurface(original),
+                effectiveSurfaceWithAdmittedForEach(original, CircularFifoQueue.class));
         assertEquals(original.getModifiers(), CircularFifoQueue.class.getModifiers(), "class modifiers");
         assertEquals(Arrays.toString(original.getGenericInterfaces()),
                 Arrays.toString(CircularFifoQueue.class.getGenericInterfaces()));
@@ -357,7 +358,8 @@ class CircularFifoQueueArrayStorageTest {
 
     /**
      * Preserve every old declaration and allow only exact implementations of the
-     * seven inherited AbstractCollection methods and the inherited Iterable forEach.
+     * seven operations that the frozen preimage already inherits from AbstractCollection,
+     * plus the Iterable.forEach default method.
      * The declarations remain optional so this gate also accepts the unchanged baseline.
      */
     private static TreeSet<String> declaredSurfaceWithExactArrayOverrides(final Class<?> original,
@@ -369,7 +371,10 @@ class CircularFifoQueueArrayStorageTest {
     private static TreeSet<String> declaredSurfaceWithExactArrayOverrides(final Class<?> original,
             final Class<?> current, final TreeSet<String> declarations) throws Exception {
         final TreeSet<String> result = new TreeSet<>(declarations);
-        // Only these already inherited operations may become exact class declarations.
+        // Exact AbstractCollection methods the fork overrides for ring-span exports, ring
+        // membership/removal, bulk-tail writes and bulk membership compaction, plus the
+        // Iterable.forEach default; only these already inherited operations may become exact
+        // class declarations and every other declaration must stay original.
         final Object[][] admitted = {
             {"toArray", new Class<?>[0], AbstractCollection.class},
             {"toArray", new Class<?>[] {Object[].class}, AbstractCollection.class},
@@ -379,6 +384,9 @@ class CircularFifoQueueArrayStorageTest {
             {"removeAll", new Class<?>[] {Collection.class}, AbstractCollection.class},
             {"retainAll", new Class<?>[] {Collection.class}, AbstractCollection.class},
             {"forEach", new Class<?>[] {Consumer.class}, Iterable.class}};
+        // Independent descriptor checks of a forEach override. The admitted table below is the
+        // single place that removes the checked declaration from the surface.
+        admittedIterableForEach(original, current);
         for (final Object[] entry : admitted) {
             final String name = (String) entry[0];
             final Class<?>[] parameters = (Class<?>[]) entry[1];
@@ -398,8 +406,54 @@ class CircularFifoQueueArrayStorageTest {
     }
 
     /**
-     * Normalize declaring-owner spelling. Only the admitted Iterable default also
-     * maps its owner type variable and default marker after validating the exact binding.
+     * Iterable.forEach is an interface default method, so its generic string carries
+     * "default" and Iterable's own type variable. An override must keep the inherited
+     * modifiers, erased return/parameter/throws descriptor, and bind Consumer to the
+     * queue's own type variable.
+     *
+     * @return the checked override, or null while forEach is still inherited
+     */
+    private static Method admittedIterableForEach(final Class<?> original, final Class<?> current)
+            throws Exception {
+        final Method inherited = original.getMethod("forEach", Consumer.class);
+        assertEquals(Iterable.class, inherited.getDeclaringClass(), "frozen inherited owner");
+        final Method implementation;
+        try {
+            implementation = current.getDeclaredMethod("forEach", Consumer.class);
+        } catch (final NoSuchMethodException stillInherited) {
+            return null;
+        }
+        assertEquals(inherited.getModifiers(), implementation.getModifiers(), "forEach modifiers");
+        assertEquals(inherited.getReturnType(), implementation.getReturnType(), "forEach return type");
+        assertArrayEquals(inherited.getExceptionTypes(), implementation.getExceptionTypes(),
+                "forEach declared exceptions");
+        assertEquals("java.util.function.Consumer<? super " + current.getTypeParameters()[0].getName() + ">",
+                implementation.getGenericParameterTypes()[0].getTypeName(), "forEach generic parameter");
+        return implementation;
+    }
+
+    /**
+     * The effective surface, with a checked forEach override spelled as the inherited Iterable default.
+     * methodSignature applies that one validated normalization, so the override is asserted here
+     * instead of being re-mapped a second time.
+     */
+    private static TreeSet<String> effectiveSurfaceWithAdmittedForEach(final Class<?> original,
+            final Class<?> current) throws Exception {
+        final TreeSet<String> result = effectiveSurface(current);
+        final Method forEach = admittedIterableForEach(original, current);
+        if (forEach != null) {
+            final String override = methodSignature(forEach, current);
+            assertTrue(result.contains(override), "effective forEach override");
+            assertEquals(methodSignature(original.getMethod("forEach", Consumer.class), original), override,
+                    "forEach override spelled as the inherited Iterable default");
+        }
+        return result;
+    }
+
+    /**
+     * Normalize declaring-owner spelling, never the generic or throws surface. Only the admitted
+     * Iterable default also maps its owner type variable and default marker after validating the
+     * exact binding.
      */
     private static String methodSignature(final Method method, final Class<?> receiver) {
         if ("forEach".equals(method.getName()) && Arrays.equals(new Class<?>[] {Consumer.class}, method.getParameterTypes())) {

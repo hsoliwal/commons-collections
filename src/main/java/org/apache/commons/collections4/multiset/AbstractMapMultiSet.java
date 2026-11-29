@@ -23,6 +23,7 @@ import java.io.ObjectOutputStream;
 import java.lang.reflect.Array;
 import java.util.Collection;
 import java.util.ConcurrentModificationException;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
@@ -416,6 +417,32 @@ public abstract class AbstractMapMultiSet<E> extends AbstractMultiSet<E> {
         return true;
     }
 
+    /**
+     * Retention tests destination elements, so its duplicate threshold and
+     * callback checks apply to this multiset rather than the membership source.
+     */
+    private boolean canRetainMultiSetCounts(final Collection<?> coll) {
+        if (coll == null || getClass() != HashMultiSet.class || coll.getClass() != HashMultiSet.class
+                || size < 128) {
+            return false;
+        }
+        final Map<?, MutableInteger> retainedMap = ((HashMultiSet<?>) coll).getMap();
+        // Protected map substitution can introduce callbacks even in exact owners.
+        // Check the maps before invoking their size or iteration methods.
+        if (map == null || map.getClass() != HashMap.class
+                || retainedMap == null || retainedMap.getClass() != HashMap.class
+                || (long) map.size() * 8L > size) {
+            return false;
+        }
+        for (final Map.Entry<E, MutableInteger> entry : map.entrySet()) {
+            final MutableInteger count = entry.getValue();
+            if (count == null || count.value < 1 || !isImmutableCountKey(entry.getKey())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean isImmutableCountKey(final Object key) {
         if (key == null) {
             return true;
@@ -606,6 +633,43 @@ public abstract class AbstractMapMultiSet<E> extends AbstractMultiSet<E> {
             }
         }
         return oldCount;
+    }
+
+    /**
+     * Retains all occurrences of elements contained in the given collection.
+     * Exact HashMultiSet peers with stable value keys can test membership once
+     * per stored count, without expanding repeated occurrences.
+     *
+     * @param coll the collection of elements to retain
+     * @return true if this multiset changed
+     */
+    @Override
+    public boolean retainAll(final Collection<?> coll) {
+        if (canRetainMultiSetCounts(coll)) {
+            return retainAllCounts(coll);
+        }
+        return super.retainAll(coll);
+    }
+
+    private boolean retainAllCounts(final Collection<?> coll) {
+        boolean changed = false;
+        final Iterator<Map.Entry<E, MutableInteger>> entries = map.entrySet().iterator();
+        while (entries.hasNext()) {
+            final Map.Entry<E, MutableInteger> entry = entries.next();
+            if (!coll.contains(entry.getKey())) {
+                final MutableInteger count = entry.getValue();
+                final int removed = count.value;
+                // Repeated MapBasedMultiSetIterator.remove() leaves the
+                // count at one before the entry removal, even if it fails.
+                // Neither step increments the parent's modCount.
+                size -= removed - 1L;
+                count.value = 1;
+                entries.remove();
+                size--;
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     /**
