@@ -16,6 +16,7 @@
  */
 // Modified 2026 by Hitesh Soliwal and contributors: direct reference-array reads with reflective fallbacks.
 // Modified 2026 by Synexia contributors: reuse typed primitive reads from ArrayIterator.
+// Modified 2026 by Hitesh Soliwal and contributors: compatible direct reference-array writes.
 package org.apache.commons.collections4.iterators;
 
 import java.lang.reflect.Array;
@@ -141,10 +142,10 @@ public class ArrayListIterator<E> extends ArrayIterator<E>
     }
 
     private E nextRest() {
-        if (index >= 0 && index < endIndex) {
+        if (index >= 0 && index < endIndex && index < Array.getLength(array)) {
             return (E) primitiveAt(array, index++);
         }
-        // Subclasses can override hasNext() and admit invalid positions.
+        // Subclasses can override constructor bounds or hasNext() to admit invalid positions.
         return (E) Array.get(array, index++);
     }
 
@@ -181,7 +182,7 @@ public class ArrayListIterator<E> extends ArrayIterator<E>
     }
 
     private E previousRest() {
-        if (index >= 0 && index < endIndex) {
+        if (index >= 0 && index < endIndex && index < Array.getLength(array)) {
             return (E) primitiveAt(array, index);
         }
         // A subclass may have admitted a position outside the backing array.
@@ -233,9 +234,20 @@ public class ArrayListIterator<E> extends ArrayIterator<E>
             throw new IllegalStateException("must call next() or previous() before a call to set()");
         }
 
+        // Keep Array.set's bounds and component-type failures for invalid stores.
+        if (array instanceof Object[]) {
+            final Object[] values = (Object[]) array;
+            if (lastItemIndex >= 0 && lastItemIndex < values.length
+                    && (o == null || array.getClass().getComponentType().isInstance(o))) {
+                values[lastItemIndex] = o;
+                return;
+            }
+        }
+
         // Exact wrapper types can use Java's primitive array lanes. Preserve
         // Array.set's widening, null/incompatible and invalid-index behavior.
         if (!(array instanceof Object[]) && lastItemIndex >= 0 && lastItemIndex < endIndex
+                && lastItemIndex < Array.getLength(array)
                 && writePrimitive(array, lastItemIndex, o)) {
             return;
         }
