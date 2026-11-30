@@ -171,7 +171,10 @@ public final class PermutationIteratorArrayContract {
             }
         };
         final PermutationIterator<Object> shortIterator = new PermutationIterator<>(shortSource);
-        check(shortIterator.next().equals(Collections.singletonList(input[0])), "short-source first snapshot");
+        // Compare by element identity, not List.equals: before JDK 11, ArrayList inherits AbstractList.equals,
+        // which calls Token.equals even for the same instance; JDK 11 and later short-circuit on ==.
+        final List<Object> shortFirst = shortIterator.next();
+        check(shortFirst.size() == 1 && shortFirst.get(0) == input[0], "short-source first snapshot");
         check(!shortIterator.hasNext(), "unfilled zero ordinals preserve incumbent exhaustion");
         try {
             new PermutationIterator<Object>(null);
