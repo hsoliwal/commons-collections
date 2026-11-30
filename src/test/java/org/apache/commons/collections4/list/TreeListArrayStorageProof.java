@@ -39,11 +39,24 @@ public final class TreeListArrayStorageProof {
         }
     }
 
+    /**
+     * Records the value an action returns or the exception it throws.
+     *
+     * <p>With {@code messages}, both lists are the same implementation, so the exact exception class and message
+     * are recorded. Without it, the reference list is another implementation (the JDK {@link ArrayList} in
+     * {@code TreeListArrayStorageTest}), so only the exception class is recorded. An index outside the list is
+     * recorded at the {@link List} contract level, which requires an {@link IndexOutOfBoundsException} and allows
+     * its subclasses: JDK 8's {@code ArrayList.remove(-1)} throws {@link ArrayIndexOutOfBoundsException}, while
+     * JDK 9 and later throw {@code IndexOutOfBoundsException}. Every other exception keeps its exact class.</p>
+     */
     private static Object outcome(final List<Integer> list,
             final Function<List<Integer>, Object> action, final boolean messages) {
         try {
             return action.apply(list);
         } catch (final RuntimeException failure) {
+            if (!messages && failure instanceof IndexOutOfBoundsException) {
+                return IndexOutOfBoundsException.class.getName();
+            }
             return failure.getClass().getName() + (messages ? ":" + failure.getMessage() : "");
         }
     }
