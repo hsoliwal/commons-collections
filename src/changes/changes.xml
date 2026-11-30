@@ -23,6 +23,47 @@
   </properties>
   <body>
   <release version="4.6.1" date="YYYY-MM-DD" description="This is a feature and maintenance release. Java 8 or later is required.">
+    <!--
+      Unreleased draft: the hsoliwal/commons-collections fork adds the entries
+      below that cite hsoliwal/commons-collections#NN (fork pull requests, not
+      upstream ones). They are not in apache/commons-collections. Nothing has
+      been released from the fork, and the version and date of this section
+      are unchanged.
+      - Checked against fork master 9e9ad3f (merge of fork #102, 2026-11-30).
+        The fork has merged 100 pull requests, #1 to #102. #4, #6 and #16 were
+        merged into other branches and are not on master. #7 renamed the
+        packages and #76 restored org.apache.commons.collections4, so the net
+        package change is none.
+      - Measured numbers in the fork pull requests are the authors' local
+        diagnostics, not CI benchmarks.
+      - No CI evidence: GitHub has paused Actions on the fork. The last
+        workflow run was on 2026-10-22, and no pull request merged after it
+        (#15 to #102) has run in CI. The last master run that reached the
+        tests (2026-10-19) ran 22,257 tests with 0 failures and stopped at
+        Checkstyle.
+      - The fork keeps upstream's coordinates:
+        org.apache.commons:commons-collections4:4.6.1-SNAPSHOT, the same as
+        upstream master.
+
+      Open before release (owner decisions, not decided here):
+      - CI of record: re-enable Actions or name another CI, then run maven.yml
+        on the release commit.
+      - IteratorTraversalTest: ratify fork #100, which follows upstream
+        COLLECTIONS-900 (live child, cycle error) and re-baselines the frozen
+        trace, or restore the earlier flattening in IteratorChain, which
+        differs from upstream.
+      - Checkstyle is in the default goal and fails on fork-added tests: fix
+        them, suppress them, or exclude test sources.
+      - Licence header text on fork-added tests that carry Synexia Apache-2.0
+        headers instead of the ASF header (Checkstyle Header findings).
+      - Version and coordinates; the SCM, issue, CI and site URLs that name
+        the ASF.
+      - Whether the published POM carries the m3-quality-* and
+        chromellm-advice profiles.
+      - Pull requests merged while marked HOLD or draft: #20, #22, #25, #37,
+        #42, #46 and #47 (titles) and #99 and #100 (bodies). Accept them as
+        released content or revert them.
+    -->
     <!-- FIX -->
     <action type="fix" dev="ggregory" due-to="Naveed Khan, Gary Gregory">Fix inverted fixed-size guard in FixedSizeSortedMap.putAll (#722).</action>
     <action type="fix" dev="ggregory" due-to="Naveed Khan, Gary Gregory">Keep existing sort order in ComparatorChain.setComparator (#723).</action>
@@ -36,13 +77,27 @@
     <action type="fix" dev="ggregory" due-to="Naveed Khan, Gary Gregory">Fix TransformedMultiValuedMap.putAll(K, Iterable) NPE for null value transformer (#731).</action>
     <action type="fix" dev="ggregory" due-to="Gary Gregory">Fix AbstractReferenceMap.ReferenceEntry.setValue(V) to throw NullPointerException on null input (contract).</action>
     <action type="fix" dev="ggregory" due-to="Manfred Baedke, Gary Gregory" issue="COLLECTIONS-900">Preserve iteration state, subclass behavior, and later child additions when chaining IteratorChain instances. Reject detected cycles during traversal and removal (#730, #755).</action>
+    <action type="fix" dev="hsoliwal" due-to="Hitesh Soliwal">LRUMap: a null key put into a full map is reachable again through get(null), containsKey(null) and remove(null). AbstractHashedMap.reuseEntry now stores convertKey(key), as createEntry does. The pull request states that upstream master has the same defect (hsoliwal/commons-collections#84).</action>
     <!-- ADD -->
+    <action type="add" dev="hsoliwal" due-to="Hitesh Soliwal">[build] Opt-in POM profiles m3-quality-verify, m3-quality-security and m3-quality-sonar (hsoliwal/commons-collections#19), and chromellm-advice (hsoliwal/commons-collections#82, #89). They are inactive unless selected; chromellm-advice is activated by -Dchromellm.advice=true and never changes the build result.</action>
     <!-- UPDATE -->
     <action type="update" dev="ggregory" due-to="Gary Gregory">Bump org.apache.commons:commons-parent from 104 to 107.</action>
     <action type="update" dev="ggregory" due-to="Gary Gregory">[test] Bump com.google.guava:guava-testlib from 33.6.0-jre to 33.7.1-jre (#733).</action>
     <action type="update" dev="ggregory" due-to="Gary Gregory">[test] Bump org.easymock:easymock from 5.6.0 to 5.7.0 (#732).</action>
     <action type="update" dev="ggregory" due-to="Gary Gregory">[test] Bump org.apache.commons:commons-lang3 from 3.20.0 to 3.22.0.</action>
     <action type="update" dev="ggregory" due-to="Gary Gregory">Bump commons-codeccommons-codec from 1.22.1 to 1.23.0.</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">TreeList, CircularFifoQueue and AbstractMapMultiSet now declare overrides of methods they used to inherit, and so do ArrayCountingBloomFilter.asBitMapArray(), SimpleBloomFilter.asIndexArray() and SparseBloomFilter.asIndexArray(). Signatures are unchanged, but getDeclaredMethods() lists more methods. TreeList: addAll(int, Collection), removeAll, retainAll, removeRange (protected), lastIndexOf, equals, hashCode, forEach, replaceAll and toArray(T[]). CircularFifoQueue: addAll, contains, remove(Object), removeAll, retainAll, forEach, toArray() and toArray(T[]). AbstractMapMultiSet: addAll, removeAll and retainAll. For subclasses of TreeList and CircularFifoQueue the new overrides call the inherited implementation (hsoliwal/commons-collections#79, #90).</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">TreeList stores payload, links, rank and height in arrays owned by the list and reuses slots (hsoliwal/commons-collections#9). Faster or allocation-free paths for dense removeAll and retainAll (hsoliwal/commons-collections#64), lastIndexOf and hashCode (hsoliwal/commons-collections#79), equals with an early mismatch (hsoliwal/commons-collections#97), forEach (hsoliwal/commons-collections#90), bulk construction (hsoliwal/commons-collections#52) and large range clears (hsoliwal/commons-collections#62).</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">TreeBidiMap stores its two red-black indexes in arrays owned by the map; the new storage fields are transient. Map.Entry objects are fresh immutable projections, so the same mapping can come back as a different object on another iteration (hsoliwal/commons-collections#36, #45).</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">StaticBucketMap stores mappings in arrays, so put, get and replace no longer allocate a node. Map.Entry objects are created during view traversal and stay the same object only while they are held (hsoliwal/commons-collections#49, #57).</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">Empty and very small array-backed collections have a higher fixed memory overhead than before (hsoliwal/commons-collections#9, #36, #45, #49).</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">CircularFifoQueue.removeAll compacts the ring in one pass instead of shifting repeatedly (hsoliwal/commons-collections#67), and forEach on an exact CircularFifoQueue walks the ring without an iterator (hsoliwal/commons-collections#90).</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">HashedMap.containsValue on an empty map no longer scans the table (hsoliwal/commons-collections#100).</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">HashBag and HashMultiSet bulk add and remove aggregate by unique key instead of expanding every occurrence (hsoliwal/commons-collections#85, #86); HashMultiSet retention no longer visits each occurrence (hsoliwal/commons-collections#100).</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">ListUtils.removeAll and ListUtils.retainAll probe a hash set for large plain member lists (hsoliwal/commons-collections#78).</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">Bloom filters: SparseBloomFilter merges sorted slots and processes peer index words (hsoliwal/commons-collections#71); dense peers merge and test containment by primitive words (hsoliwal/commons-collections#74); counting Bloom filters avoid repeated cardinality scans and export buffers (hsoliwal/commons-collections#28).</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">Iterators: IteratorChain allocates less in hasNext() and remove() (hsoliwal/commons-collections#83); primitive array iterators allocate less when reading (hsoliwal/commons-collections#75); the two- and three-argument ZippingIterator constructors no longer clone the iterator array (hsoliwal/commons-collections#51); PushbackIterator allocates its storage on the first pushback (hsoliwal/commons-collections#68).</action>
+    <action type="update" dev="hsoliwal" due-to="Hitesh Soliwal">IteratorChain keeps the upstream COLLECTIONS-900 behaviour together with the fork's array storage (hsoliwal/commons-collections#69).</action>
     <!-- REMOVE -->
     <action type="fix" dev="ggregory" due-to="Gary Gregory">Remove reference to sonatype-snapshots in POM (2026-08-15 f009).</action>
   </release>
