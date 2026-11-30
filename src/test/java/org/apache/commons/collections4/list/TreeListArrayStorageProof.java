@@ -39,22 +39,28 @@ public final class TreeListArrayStorageProof {
         }
     }
 
-    /**
-     * Records the value an action returns or the exception it throws.
-     *
-     * <p>With {@code messages}, both lists are the same implementation, so the exact exception class and message
-     * are recorded. Without it, the reference list is another implementation (the JDK {@link ArrayList} in
-     * {@code TreeListArrayStorageTest}), so only the exception class is recorded. An index outside the list is
-     * recorded at the {@link List} contract level, which requires an {@link IndexOutOfBoundsException} and allows
-     * its subclasses: JDK 8's {@code ArrayList.remove(-1)} throws {@link ArrayIndexOutOfBoundsException}, while
-     * JDK 9 and later throw {@code IndexOutOfBoundsException}. Every other exception keeps its exact class.</p>
-     */
+    /** Records the value an action returns, or the exact class (and with {@code messages} the message) it throws. */
     private static Object outcome(final List<Integer> list,
             final Function<List<Integer>, Object> action, final boolean messages) {
+        return outcome(list, action, messages, false);
+    }
+
+    /**
+     * Records an outcome like {@link #outcome(List, Function, boolean)}.
+     *
+     * <p>{@code contractReference} is set only for a reference list of another implementation (the JDK
+     * {@link ArrayList} in {@code TreeListArrayStorageTest}). For an index outside the list the {@link List}
+     * contract requires an {@link IndexOutOfBoundsException} and allows its subclasses: JDK 8's
+     * {@code ArrayList.remove(-1)} throws {@link ArrayIndexOutOfBoundsException}, while JDK 9 and later throw
+     * {@code IndexOutOfBoundsException}. Such a reference failure is recorded as {@code IndexOutOfBoundsException}.
+     * The list under test is never recorded this way, so it must still throw exactly that class.</p>
+     */
+    private static Object outcome(final List<Integer> list, final Function<List<Integer>, Object> action,
+            final boolean messages, final boolean contractReference) {
         try {
             return action.apply(list);
         } catch (final RuntimeException failure) {
-            if (!messages && failure instanceof IndexOutOfBoundsException) {
+            if (contractReference && failure instanceof IndexOutOfBoundsException) {
                 return IndexOutOfBoundsException.class.getName();
             }
             return failure.getClass().getName() + (messages ? ":" + failure.getMessage() : "");
@@ -143,7 +149,9 @@ public final class TreeListArrayStorageProof {
                 action = list -> list.remove((Object) value);
                 break;
             }
-            final Object expected = outcome(before, action, messages);
+            // Without messages the reference is another implementation; only its index failures are read at the
+            // List contract level. The list under test keeps its exact exception class.
+            final Object expected = outcome(before, action, messages, !messages);
             final Object actual = outcome(after, action, messages);
             require(java.util.Objects.equals(expected, actual),
                     "result seed=" + seed + " step=" + step + " operation=" + choice
