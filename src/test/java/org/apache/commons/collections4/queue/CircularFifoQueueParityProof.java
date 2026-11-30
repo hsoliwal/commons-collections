@@ -30,13 +30,14 @@ public final class CircularFifoQueueParityProof {
         }
     }
     private static <T> T copy(T object) throws Exception {
-        ByteArrayOutputStream data = new ByteArrayOutputStream();
+        final ByteArrayOutputStream data = new ByteArrayOutputStream();
         try (ObjectOutputStream out = new ObjectOutputStream(data)) {
             out.writeObject(object);
         }
         try (ObjectInputStream in = new ObjectInputStream(
                 new ByteArrayInputStream(data.toByteArray()))) {
-            @SuppressWarnings("unchecked") T result = (T) in.readObject();
+            @SuppressWarnings("unchecked")
+            final T result = (T) in.readObject();
             return result;
         }
     }
@@ -58,8 +59,8 @@ public final class CircularFifoQueueParityProof {
     private static void removeOccurrence(
             org.apache.commons.collections4.queue.CircularFifoQueue<Integer> donor,
             CircularFifoQueue<Integer> relocated, int ordinal) {
-        Iterator<Integer> first = donor.iterator();
-        Iterator<Integer> second = relocated.iterator();
+        final Iterator<Integer> first = donor.iterator();
+        final Iterator<Integer> second = relocated.iterator();
         for (int i = 0; i <= ordinal; i++) {
             same(first.next(), second.next(), "iterator value");
         }
@@ -67,40 +68,65 @@ public final class CircularFifoQueueParityProof {
         second.remove();
     }
     private static void negativeCases() {
-        org.apache.commons.collections4.queue.CircularFifoQueue<Integer> a =
+        final org.apache.commons.collections4.queue.CircularFifoQueue<Integer> a =
                 new org.apache.commons.collections4.queue.CircularFifoQueue<>(2);
-        CircularFifoQueue<Integer> b = new CircularFifoQueue<>(2);
-        boolean aNull = false, bNull = false;
-        try { a.add(null); } catch (NullPointerException ex) { aNull = true; }
-        try { b.add(null); } catch (NullPointerException ex) { bNull = true; }
+        final CircularFifoQueue<Integer> b = new CircularFifoQueue<>(2);
+        boolean aNull = false;
+        boolean bNull = false;
+        try {
+            a.add(null);
+        } catch (NullPointerException ex) {
+            aNull = true;
+        }
+        try {
+            b.add(null);
+        } catch (NullPointerException ex) {
+            bNull = true;
+        }
         same(true, aNull, "Apache original null admission");
         same(aNull, bNull, "relocated null admission");
-        boolean aEmpty = false, bEmpty = false;
-        try { a.remove(); } catch (NoSuchElementException ex) { aEmpty = true; }
-        try { b.remove(); } catch (NoSuchElementException ex) { bEmpty = true; }
+        boolean aEmpty = false;
+        boolean bEmpty = false;
+        try {
+            a.remove();
+        } catch (NoSuchElementException ex) {
+            aEmpty = true;
+        }
+        try {
+            b.remove();
+        } catch (NoSuchElementException ex) {
+            bEmpty = true;
+        }
         same(true, aEmpty, "Apache empty remove");
         same(aEmpty, bEmpty, "relocated empty remove");
-        boolean badCapA = false, badCapB = false;
-        try { new org.apache.commons.collections4.queue.CircularFifoQueue<Integer>(0); }
-        catch (IllegalArgumentException ex) { badCapA = true; }
-        try { new CircularFifoQueue<Integer>(0); }
-        catch (IllegalArgumentException ex) { badCapB = true; }
+        boolean badCapA = false;
+        boolean badCapB = false;
+        try {
+            new org.apache.commons.collections4.queue.CircularFifoQueue<Integer>(0);
+        } catch (IllegalArgumentException ex) {
+            badCapA = true;
+        }
+        try {
+            new CircularFifoQueue<Integer>(0);
+        } catch (IllegalArgumentException ex) {
+            badCapB = true;
+        }
         same(true, badCapA, "Apache capacity");
         same(badCapA, badCapB, "relocated capacity");
     }
     private static void randomized() throws Exception {
-        Random random = new Random(0x4d33434150414349L);
+        final Random random = new Random(0x4d33434150414349L);
         for (int capacity : new int[] {1, 2, 3, 7, 16, 31, 64}) {
-            org.apache.commons.collections4.queue.CircularFifoQueue<Integer> donor =
+            final org.apache.commons.collections4.queue.CircularFifoQueue<Integer> donor =
                     new org.apache.commons.collections4.queue.CircularFifoQueue<>(capacity);
-            CircularFifoQueue<Integer> relocated = new CircularFifoQueue<>(capacity);
+            final CircularFifoQueue<Integer> relocated = new CircularFifoQueue<>(capacity);
             for (int iteration = 0; iteration < 800; iteration++) {
-                int choice = random.nextInt(8);
+                final int choice = random.nextInt(8);
                 switch (choice) {
                     case 0:
                     case 1:
                     case 2: {
-                        int value = random.nextInt(21) - 10;
+                        final int value = random.nextInt(21) - 10;
                         same(donor.add(value), relocated.add(value), "add");
                         break;
                     }
@@ -113,16 +139,21 @@ public final class CircularFifoQueueParityProof {
                         }
                         break;
                     case 5:
-                        if (random.nextInt(11) == 0) {donor.clear();relocated.clear();}
+                        if (random.nextInt(11) == 0) {
+                            donor.clear();
+                            relocated.clear();
+                        }
                         break;
                     case 6:
                         if (!donor.isEmpty()) {
-                            int which = random.nextInt(donor.size());
+                            final int which = random.nextInt(donor.size());
                             removeOccurrence(donor, relocated, which);
                         }
                         break;
                     default:
-                        if (!donor.isEmpty()) same(donor.element(), relocated.element(), "element");
+                        if (!donor.isEmpty()) {
+                            same(donor.element(), relocated.element(), "element");
+                        }
                         break;
                 }
                 parity(donor, relocated, capacity, "capacity=" + capacity + " step=" + iteration);
@@ -134,7 +165,9 @@ public final class CircularFifoQueueParityProof {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 0) throw new IllegalArgumentException("no arguments accepted");
+        if (args.length != 0) {
+            throw new IllegalArgumentException("no arguments accepted");
+        }
         if (org.apache.commons.collections4.queue.CircularFifoQueue.class == CircularFifoQueue.class) {
             throw new IllegalStateException("Refusing same-class differential proof; use the immutable original proof in the package-first workflow");
         }
