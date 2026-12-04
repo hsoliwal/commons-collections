@@ -14,7 +14,6 @@ package org.apache.commons.collections4.list;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.List;
@@ -32,7 +31,9 @@ public final class TreeListSinglePassRemovalContract {
 
     private static final class Item {
         private final int id;
-        private Item(final int id) { this.id = id; }
+        private Item(final int id) {
+            this.id = id;
+        }
         @Override
         public boolean equals(final Object other) {
             throw new AssertionError("indexed removal must not call payload equals");
@@ -45,10 +46,14 @@ public final class TreeListSinglePassRemovalContract {
 
     private void check(final boolean condition, final String message) {
         checks++;
-        if (!condition) { throw new AssertionError(message); }
+        if (!condition) {
+            throw new AssertionError(message);
+        }
     }
 
-    private void mark(final long value) { digest = Long.rotateLeft(digest, 9) ^ value; }
+    private void mark(final long value) {
+        digest = Long.rotateLeft(digest, 9) ^ value;
+    }
 
     private void same(final Object expected, final Object actual) {
         check(expected == actual, "returned payload identity differs");
@@ -60,7 +65,9 @@ public final class TreeListSinglePassRemovalContract {
             final Field field = type.getDeclaredField(name);
             field.setAccessible(true);
             return field.get(owner);
-        } catch (final ReflectiveOperationException failure) { throw new AssertionError(failure); }
+        } catch (final ReflectiveOperationException failure) {
+            throw new AssertionError(failure);
+        }
     }
 
     private static Object read(final Object owner, final String name) {
@@ -110,7 +117,9 @@ public final class TreeListSinglePassRemovalContract {
         for (final String lane : LANES) {
             final Object array = read(slots, lane);
             check(Array.getLength(array) == payload.length, "inconsistent lane capacities");
-            for (int i = 0; i < used; i++) { mark(((Number) Array.get(array, i)).longValue()); }
+            for (int i = 0; i < used; i++) {
+                mark(((Number) Array.get(array, i)).longValue());
+            }
         }
         for (int i = 0; i < used; i++) {
             mark(payload[i] == null ? -1 : ((Item) payload[i]).id);
@@ -125,7 +134,9 @@ public final class TreeListSinglePassRemovalContract {
                     final List<Item> expected = input(n);
                     final TreeList<Item> actual = layout == 0 ? new TreeList<>(expected) : new TreeList<>();
                     if (layout != 0) {
-                        for (int i = 0; i < n; i++) { actual.add(expected.get(i)); }
+                        for (int i = 0; i < n; i++) {
+                            actual.add(expected.get(i));
+                        }
                         if (layout == 2) {
                             for (int i = 0; i < n / 2; i++) {
                                 final Item item = actual.remove(i);
@@ -139,7 +150,9 @@ public final class TreeListSinglePassRemovalContract {
                     try {
                         stale.next();
                         throw new AssertionError("stale iterator survived removal");
-                    } catch (final ConcurrentModificationException correct) { checks++; }
+                    } catch (final ConcurrentModificationException correct) {
+                        checks++;
+                    }
                     state(expected, actual);
                     final List<Item> extra = input(13);
                     expected.addAll(extra); actual.addAll(extra);
@@ -147,7 +160,9 @@ public final class TreeListSinglePassRemovalContract {
                     for (int cursor = 0; cursor <= actual.size(); cursor++) {
                         final ListIterator<Item> a = actual.listIterator(cursor);
                         check(a.nextIndex() == cursor && a.previousIndex() == cursor - 1, "cursor indexes");
-                        if (a.hasNext()) { same(expected.get(cursor), a.next()); }
+                        if (a.hasNext()) {
+                            same(expected.get(cursor), a.next());
+                        }
                         if (cursor > 0) {
                             final ListIterator<Item> b = actual.listIterator(cursor);
                             same(expected.get(cursor - 1), b.previous());
@@ -160,11 +175,15 @@ public final class TreeListSinglePassRemovalContract {
             final TreeList<Item> list = new TreeList<>(input(n));
             for (final int bad : new int[] {-1, Integer.MIN_VALUE, n, Integer.MAX_VALUE}) {
                 final Iterator<Item> cursor = list.iterator();
-                try { list.remove(bad); throw new AssertionError("bad removal index admitted"); }
-                catch (final IndexOutOfBoundsException correct) {
+                try {
+                    list.remove(bad);
+                    throw new AssertionError("bad removal index admitted");
+                } catch (final IndexOutOfBoundsException correct) {
                     check(("Invalid index:" + bad + ", size=" + n).equals(correct.getMessage()), "bounds message");
                 }
-                if (n != 0) { same(list.get(0), cursor.next()); }
+                if (n != 0) {
+                    same(list.get(0), cursor.next());
+                }
             }
         }
     }
@@ -176,20 +195,35 @@ public final class TreeListSinglePassRemovalContract {
         private final Item sentinel = new Item(-999);
         private final RuntimeException failure = new IllegalStateException("get callback");
         @Override
-        public int size() { sizes++; return super.size(); }
+        public int size() {
+            sizes++;
+            return super.size();
+        }
         @Override
         public Item get(final int index) {
             reads++;
             final int action = mode;
             mode = 0;
-            if (action == 1) { return sentinel; }
-            if (action == 2) { throw failure; }
-            if (action == 3) { add(0, sentinel); }
-            if (action == 4) { set(index, sentinel); }
-            if (action == 5) { remove(0); }
+            if (action == 1) {
+                return sentinel;
+            }
+            if (action == 2) {
+                throw failure;
+            }
+            if (action == 3) {
+                add(0, sentinel);
+            }
+            if (action == 4) {
+                set(index, sentinel);
+            }
+            if (action == 5) {
+                remove(0);
+            }
             return super.get(index);
         }
-        private int modifications() { return modCount; }
+        private int modifications() {
+            return modCount;
+        }
     }
 
     private void subclasses() {
@@ -200,23 +234,37 @@ public final class TreeListSinglePassRemovalContract {
             final int before = list.modifications();
             list.reads = 0; list.sizes = 0; list.mode = mode;
             if (mode == 2) {
-                try { list.remove(8); throw new AssertionError("get failure bypassed"); }
-                catch (final IllegalStateException correct) { check(correct == list.failure, "exception identity"); }
+                try {
+                    list.remove(8);
+                    throw new AssertionError("get failure bypassed");
+                } catch (final IllegalStateException correct) {
+                    check(correct == list.failure, "exception identity");
+                }
                 check(list.modifications() == before + 1, "failed callback modCount");
             } else {
                 final Item result = list.remove(8);
-                if (mode == 1 || mode == 4) { check(result == list.sentinel, "subclass result overridden"); }
+                if (mode == 1 || mode == 4) {
+                    check(result == list.sentinel, "subclass result overridden");
+                }
                 mark(result == null ? -1 : result.id);
             }
             check(list.reads > 0, "subclass get callback skipped");
             mark(list.reads); mark(list.sizes); mark(list.modifications());
-            for (final Object item : list.toArray()) { mark(item == null ? -1 : ((Item) item).id); }
-            try { stale.next(); throw new AssertionError("subclass iterator not invalidated"); }
-            catch (final ConcurrentModificationException correct) { checks++; }
+            for (final Object item : list.toArray()) {
+                mark(item == null ? -1 : ((Item) item).id);
+            }
+            try {
+                stale.next();
+                throw new AssertionError("subclass iterator not invalidated");
+            } catch (final ConcurrentModificationException correct) {
+                checks++;
+            }
             list.sizes = 0;
             final ListIterator<Item> end = list.listIterator(list.size());
             check(list.sizes == 3, "end iterator added size callbacks");
-            if (end.hasPrevious()) { end.previous(); }
+            if (end.hasPrevious()) {
+                end.previous();
+            }
         }
     }
 
@@ -227,11 +275,15 @@ public final class TreeListSinglePassRemovalContract {
             final TreeList<Item> actual = new TreeList<>();
             for (int step = 0; step < steps; step++) {
                 int op = random.nextInt(8);
-                if (expected.size() > 192) { op = 1; }
+                if (expected.size() > 192) {
+                    op = 1;
+                }
                 final Item item = step % 7 == 0 ? null : new Item(step);
                 final int at = random.nextInt(expected.size() + 1);
-                if (op == 0) { expected.add(at, item); actual.add(at, item); }
-                else if (op == 1 && !expected.isEmpty()) {
+                if (op == 0) {
+                    expected.add(at, item);
+                    actual.add(at, item);
+                } else if (op == 1 && !expected.isEmpty()) {
                     final int index = at % expected.size();
                     same(expected.remove(index), actual.remove(index));
                 } else if (op == 2) {
@@ -244,15 +296,26 @@ public final class TreeListSinglePassRemovalContract {
                     final int index = at % expected.size();
                     final ListIterator<Item> a = actual.listIterator(index);
                     same(expected.remove(index), a.next()); a.remove();
-                    if (a.hasNext()) { same(expected.get(index), a.next()); }
-                    if (a.hasPrevious()) { a.previous(); a.add(item); expected.add(a.previousIndex(), item); }
+                    if (a.hasNext()) {
+                        same(expected.get(index), a.next());
+                    }
+                    if (a.hasPrevious()) {
+                        a.previous();
+                        a.add(item);
+                        expected.add(a.previousIndex(), item);
+                    }
                 } else if (op == 5 && !expected.isEmpty()) {
                     final int to = at + random.nextInt(expected.size() - at + 1);
                     actual.subList(at, to).clear(); expected.subList(at, to).clear();
-                } else if (op == 6 && step % 13 == 0) { actual.clear(); expected.clear(); }
-                else if (op == 7 && !expected.isEmpty()) {
+                } else if (op == 6 && step % 13 == 0) {
+                    actual.clear();
+                    expected.clear();
+                } else if (op == 7 && !expected.isEmpty()) {
                     final ListIterator<Item> a = actual.listIterator(at);
-                    if (a.hasPrevious()) { same(expected.remove(at - 1), a.previous()); a.remove(); }
+                    if (a.hasPrevious()) {
+                        same(expected.remove(at - 1), a.previous());
+                        a.remove();
+                    }
                 }
                 transitions++;
                 state(expected, actual);
@@ -266,5 +329,7 @@ public final class TreeListSinglePassRemovalContract {
         System.out.println("TREE_REMOVAL_PASS transitions=" + contract.transitions + " checks=" + contract.checks
                 + " digest=" + Long.toHexString(contract.digest));
     }
-    public static void main(final String[] args) { verify(args.length == 0 ? 5000 : Integer.parseInt(args[0])); }
+    public static void main(final String[] args) {
+        verify(args.length == 0 ? 5000 : Integer.parseInt(args[0]));
+    }
 }

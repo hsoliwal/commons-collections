@@ -30,9 +30,8 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Random;
 
-import org.junit.jupiter.api.Test;
-
 import org.apache.commons.collections4.FluentIterable;
+import org.junit.jupiter.api.Test;
 
 /**
  * Behavioral contracts for the array-owned round-robin iterator.

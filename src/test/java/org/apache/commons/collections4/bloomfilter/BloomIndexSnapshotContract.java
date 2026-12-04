@@ -145,7 +145,9 @@ public final class BloomIndexSnapshotContract {
         if (expected.length > 0) {
             final RuntimeException sentinel = new IllegalArgumentException("callback sentinel");
             try {
-                snapshot.processIndices(value -> { throw sentinel; });
+                snapshot.processIndices(value -> {
+                    throw sentinel;
+                });
                 throw new AssertionError("callback not invoked");
             } catch (final RuntimeException failure) {
                 check(failure == sentinel, "callback exception identity");

@@ -135,8 +135,14 @@ public final class IteratorOwnedBufferContract {
                 case 0:
                 case 1:
                     final Object item = tokens[random.nextInt(tokens.length)];
-                    equal(observation(() -> { actual.pushback(item); return null; }, null),
-                            observation(() -> { pending.push(item); return null; }, null));
+                    equal(observation(() -> {
+                        actual.pushback(item);
+                        return null;
+                    }, null),
+                            observation(() -> {
+                                pending.push(item);
+                                return null;
+                            }, null));
                     break;
                 case 2:
                     equal(actual.hasNext(), !pending.isEmpty() || expectedSource.hasNext());
@@ -149,7 +155,10 @@ public final class IteratorOwnedBufferContract {
                     }
                     break;
                 case 4:
-                    equal(observation(() -> { actual.remove(); return null; }, null),
+                    equal(observation(() -> {
+                        actual.remove();
+                        return null;
+                    }, null),
                             "java.lang.UnsupportedOperationException:null");
                     break;
                 default:
@@ -169,7 +178,10 @@ public final class IteratorOwnedBufferContract {
         noSource.pushback(token);
         equal(noSource.hasNext(), true);
         same(noSource.next(), token);
-        equal(observation(() -> { noSource.pushback(null); return null; }, null),
+        equal(observation(() -> {
+            noSource.pushback(null);
+            return null;
+        }, null),
                 "java.lang.NullPointerException:null");
         final class Derived extends PushbackIterator<Object> {
             Derived() {
@@ -221,7 +233,12 @@ public final class IteratorOwnedBufferContract {
         final PushbackIterator<Object> remaining = new PushbackIterator<>(Arrays.asList(tokens).iterator());
         remaining.pushback(token);
         final RuntimeException stop = new IllegalArgumentException("consumer marker");
-        equal(observation(() -> { remaining.forEachRemaining(value -> { throw stop; }); return null; }, stop), "marker");
+        equal(observation(() -> {
+            remaining.forEachRemaining(value -> {
+                throw stop;
+            });
+            return null;
+        }, stop), "marker");
         same(remaining.next(), tokens[0]);
         final List<Object> tail = new ArrayList<>();
         remaining.forEachRemaining(tail::add);
@@ -301,7 +318,9 @@ public final class IteratorOwnedBufferContract {
         try {
             iterator = reference ? new CartesianReference(sources) : new CartesianProductIterator<>(sources);
         } catch (final RuntimeException failure) {
-            return observation(() -> { throw failure; }, trace.marker) + "|" + trace.events;
+            return observation(() -> {
+                throw failure;
+            }, trace.marker) + "|" + trace.events;
         }
         // The caller's varargs container is not retained, including for later restarts.
         Arrays.fill(sources, Collections.emptyList());
@@ -322,7 +341,10 @@ public final class IteratorOwnedBufferContract {
                 return snapshot;
             }, trace.marker)).append(';');
             if (i % 7 == 0) {
-                results.append(observation(() -> { iterator.remove(); return null; }, trace.marker)).append(';');
+                results.append(observation(() -> {
+                    iterator.remove();
+                    return null;
+                }, trace.marker)).append(';');
             }
         }
         return results + "|" + trace.events;
@@ -405,7 +427,9 @@ public final class IteratorOwnedBufferContract {
             };
             return Collections.singleton(second).iterator();
         };
-        changing[1] = () -> { throw new AssertionError("constructor copied the input too early"); };
+        changing[1] = () -> {
+            throw new AssertionError("constructor copied the input too early");
+        };
         final CartesianProductIterator<Object> changed = new CartesianProductIterator<>(changing);
         equal(callbackOrder, Arrays.asList("first", "replacement"));
         same(changed.next().get(1), first);
@@ -421,7 +445,12 @@ public final class IteratorOwnedBufferContract {
         final CartesianProductIterator<Object> consumer = new CartesianProductIterator<>(
                 Arrays.asList(first, second), Arrays.asList(first, second));
         final RuntimeException stop = new IllegalStateException("consumer marker");
-        equal(observation(() -> { consumer.forEachRemaining(value -> { throw stop; }); return null; }, stop), "marker");
+        equal(observation(() -> {
+            consumer.forEachRemaining(value -> {
+                throw stop;
+            });
+            return null;
+        }, stop), "marker");
         same(consumer.next().get(1), second);
     }
 
@@ -454,7 +483,10 @@ public final class IteratorOwnedBufferContract {
         final Object[] empty = (Object[]) field(first, "items");
         equal(empty.length, 0);
         same(field(second, "items"), empty);
-        equal(observation(() -> { first.pushback(null); return null; }, null), "java.lang.NullPointerException:null");
+        equal(observation(() -> {
+            first.pushback(null);
+            return null;
+        }, null), "java.lang.NullPointerException:null");
         same(field(first, "items"), empty);
         final Object token = new Object();
         for (int i = 0; i < 8193; i++) {

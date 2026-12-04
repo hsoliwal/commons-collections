@@ -78,7 +78,10 @@ public final class TreeListArrayStorageProof {
             final Function<List<Integer>, Object> action;
             switch (choice) {
             case 0:
-                action = list -> { list.add(index, value); return null; };
+                action = list -> {
+                    list.add(index, value);
+                    return null;
+                };
                 break;
             case 1:
                 action = list -> list.remove(index == size ? index - 1 : index);
@@ -117,7 +120,10 @@ public final class TreeListArrayStorageProof {
                 };
                 break;
             case 6:
-                action = list -> { list.subList(index / 2, index).clear(); return null; };
+                action = list -> {
+                    list.subList(index / 2, index).clear();
+                    return null;
+                };
                 break;
             case 7:
                 action = list -> {
@@ -133,10 +139,16 @@ public final class TreeListArrayStorageProof {
                 action = list -> Arrays.asList(list.indexOf(value), list.lastIndexOf(value), list.contains(value));
                 break;
             case 10:
-                action = list -> { list.clear(); return null; };
+                action = list -> {
+                    list.clear();
+                    return null;
+                };
                 break;
             case 11:
-                action = list -> { list.add(-1, value); return null; };
+                action = list -> {
+                    list.add(-1, value);
+                    return null;
+                };
                 break;
             case 12:
                 action = list -> {
@@ -270,13 +282,17 @@ public final class TreeListArrayStorageProof {
     private static Collection<Integer> throwingSource() {
         return new AbstractCollection<Integer>() {
             @Override
-            public int size() { return 64; }
+            public int size() {
+                return 64;
+            }
             @Override
             public Iterator<Integer> iterator() {
                 return new Iterator<Integer>() {
                     private int count;
                     @Override
-                    public boolean hasNext() { return true; }
+                    public boolean hasNext() {
+                        return true;
+                    }
                     @Override
                     public Integer next() {
                         if (++count == 9) {

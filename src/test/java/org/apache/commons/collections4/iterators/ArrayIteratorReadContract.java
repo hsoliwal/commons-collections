@@ -98,7 +98,10 @@ public final class ArrayIteratorReadContract {
                         equal(observation(iterator::next), "java.util.NoSuchElementException:null");
                         iterator.reset();
                     }
-                    equal(observation(() -> { iterator.remove(); return null; }),
+                    equal(observation(() -> {
+                        iterator.remove();
+                        return null;
+                    }),
                             "java.lang.UnsupportedOperationException:remove() method is not supported");
                 }
             }
@@ -123,11 +126,15 @@ public final class ArrayIteratorReadContract {
         Object operation(final int operation, final Object value) {
             switch (operation) {
             case 0:
-                if (index >= end) { throw new NoSuchElementException(); }
+                if (index >= end) {
+                    throw new NoSuchElementException();
+                }
                 last = index;
                 return Array.get(array, index++);
             case 1:
-                if (index <= start) { throw new NoSuchElementException(); }
+                if (index <= start) {
+                    throw new NoSuchElementException();
+                }
                 last = --index;
                 return Array.get(array, index);
             case 2:
@@ -224,8 +231,12 @@ public final class ArrayIteratorReadContract {
         @Override
         public boolean hasNext() {
             nextCalls++;
-            if (nextFailure != null) { throw nextFailure; }
-            if (forced != Integer.MAX_VALUE) { index = forced; }
+            if (nextFailure != null) {
+                throw nextFailure;
+            }
+            if (forced != Integer.MAX_VALUE) {
+                index = forced;
+            }
             return true;
         }
 
@@ -253,8 +264,14 @@ public final class ArrayIteratorReadContract {
                 equal(next.nextCalls, 1);
                 final String setExpected = initial == -1
                         ? "java.lang.IllegalStateException:must call next() or previous() before a call to set()"
-                        : observation(() -> { Array.set(copy(array), initial, null); return null; });
-                equal(observation(() -> { next.set(null); return null; }), setExpected);
+                        : observation(() -> {
+                            Array.set(copy(array), initial, null);
+                            return null;
+                        });
+                equal(observation(() -> {
+                    next.set(null);
+                    return null;
+                }), setExpected);
                 final Permissive previous = new Permissive(array, 0, length);
                 previous.index = initial;
                 equal(observation(previous::previous), observation(() -> Array.get(array, initial - 1)));
@@ -286,7 +303,9 @@ public final class ArrayIteratorReadContract {
         final RuntimeException sentinel = new IllegalArgumentException("consumer sentinel");
         try {
             iterator.forEachRemaining(value -> {
-                if (++calls[0] == 1) { values[1] = "changed"; }
+                if (++calls[0] == 1) {
+                    values[1] = "changed";
+                }
                 if (calls[0] == 2) {
                     equal(value, "changed");
                     throw sentinel;
@@ -299,7 +318,10 @@ public final class ArrayIteratorReadContract {
         equal(iterator.next(), "third");
         equal(iterator.next(), "last");
         equal(iterator.hasNext(), false);
-        equal(observation(() -> { iterator.forEachRemaining(null); return null; }),
+        equal(observation(() -> {
+            iterator.forEachRemaining(null);
+            return null;
+        }),
                 "java.lang.NullPointerException:null");
     }
 

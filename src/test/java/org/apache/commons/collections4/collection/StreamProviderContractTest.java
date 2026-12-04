@@ -11,17 +11,18 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 /** Provider contract oracle for stream adapters around predicated Commons decorators. */
 final class StreamProviderContractTest {
     @Test
     void predicatedViewKeepsValidationAtMutationAndPreservesEncounterOccurrences() {
-        List<String> owner = new ArrayList<>();
-        Collection<String> source =
+        final List<String> owner = new ArrayList<>();
+        final Collection<String> source =
                 PredicatedCollection.predicatedCollection(owner, value -> value != null);
         source.addAll(Arrays.asList("same", "same", "last"));
-        List<String> detached = new ArrayList<>(source);
+        final List<String> detached = new ArrayList<>(source);
 
         assertThrows(IllegalArgumentException.class, () -> source.add(null));
         source.add("later");

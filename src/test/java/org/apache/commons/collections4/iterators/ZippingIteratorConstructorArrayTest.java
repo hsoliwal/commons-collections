@@ -34,7 +34,9 @@ public class ZippingIteratorConstructorArrayTest {
 
     private static void check(final boolean value) {
         ++checks;
-        if (!value) throw new AssertionError("ZIP_OWNED_ARRAY_CHECK_" + checks);
+        if (!value) {
+            throw new AssertionError("ZIP_OWNED_ARRAY_CHECK_" + checks);
+        }
     }
 
     private static List<Integer> collect(final ZippingIterator<Integer> iterator) {
@@ -42,7 +44,9 @@ public class ZippingIteratorConstructorArrayTest {
         for (int i = 0; i < 200; i++) {
             final boolean available = iterator.hasNext();
             check(available == iterator.hasNext());
-            if (!available) return result;
+            if (!available) {
+                return result;
+            }
             result.add(iterator.next());
         }
         throw new AssertionError("ZIP_ITERATOR_DID_NOT_FINISH");
@@ -95,15 +99,21 @@ public class ZippingIteratorConstructorArrayTest {
         try {
             new ZippingIterator<Integer>(first.iterator(), null);
             throw new AssertionError("null child accepted");
-        } catch (NullPointerException expected) { ++checks; }
+        } catch (NullPointerException expected) {
+            ++checks;
+        }
         try {
             new ZippingIterator<Integer>(first.iterator(), null, second.iterator());
             throw new AssertionError("null child accepted");
-        } catch (NullPointerException expected) { ++checks; }
+        } catch (NullPointerException expected) {
+            ++checks;
+        }
         try {
             new ZippingIterator<Integer>().next();
             throw new AssertionError("empty next accepted");
-        } catch (NoSuchElementException expected) { ++checks; }
+        } catch (NoSuchElementException expected) {
+            ++checks;
+        }
     }
 
     @Test
@@ -116,15 +126,21 @@ public class ZippingIteratorConstructorArrayTest {
             final List<List<Integer>> inputs = new ArrayList<>();
             for (int slot = 0; slot < count; slot++) {
                 final List<Integer> list = new ArrayList<>();
-                for (int n = random.nextInt(9); n > 0; n--) list.add(random.nextInt());
+                for (int n = random.nextInt(9); n > 0; n--) {
+                    list.add(random.nextInt());
+                }
                 inputs.add(list);
                 source[slot] = list.iterator();
             }
             final ZippingIterator<Integer> zipper;
-            if (count == 2) zipper = new ZippingIterator<>(source[0], source[1]);
-            else if (count == 3) zipper = new ZippingIterator<>(
+            if (count == 2) {
+                zipper = new ZippingIterator<>(source[0], source[1]);
+            } else if (count == 3) {
+                zipper = new ZippingIterator<>(
                     source[0], source[1], source[2]);
-            else zipper = new ZippingIterator<>(source);
+            } else {
+                zipper = new ZippingIterator<>(source);
+            }
             final List<Integer> expected = new ArrayList<>();
             for (int offset = 0; ; offset++) {
                 boolean any = false;
@@ -134,7 +150,9 @@ public class ZippingIteratorConstructorArrayTest {
                         any = true;
                     }
                 }
-                if (!any) break;
+                if (!any) {
+                    break;
+                }
             }
             check(expected.equals(collect(zipper)));
         }

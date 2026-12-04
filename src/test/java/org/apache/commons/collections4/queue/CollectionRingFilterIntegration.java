@@ -47,17 +47,23 @@ public final class CollectionRingFilterIntegration {
             final CircularFifoQueue<Integer> queue = new CircularFifoQueue<>(capacity);
             final List<Integer> model = new ArrayList<>();
             final TreeList<Integer> source = new TreeList<>();
-            for (int i = 0; i < capacity * 2; i++) { source.add(i % 257); }
+            for (int i = 0; i < capacity * 2; i++) {
+                source.add(i % 257);
+            }
             final ArrayIterator<Integer> input = new ArrayIterator<>(source.toArray(new Integer[0]));
             while (input.hasNext()) {
                 final Integer value = input.next();
                 queue.add(value);
                 model.add(value);
-                if (model.size() > capacity) { model.remove(0); }
+                if (model.size() > capacity) {
+                    model.remove(0);
+                }
             }
             final HashSet<Integer> membership = new HashSet<>();
             for (final Integer value : source) {
-                if ((value + seed) % 3 != 0) { membership.add(value); }
+                if ((value + seed) % 3 != 0) {
+                    membership.add(value);
+                }
             }
             final boolean retain = (seed & 1) == 0;
             equal(retain ? queue.retainAll(membership) : queue.removeAll(membership),
@@ -73,14 +79,19 @@ public final class CollectionRingFilterIntegration {
             equal(new ArrayList<>(received), combined);
             queue.addAll(new ArrayList<>(received));
             model.addAll(combined);
-            if (model.size() > capacity) { model.subList(0, model.size() - capacity).clear(); }
+            if (model.size() > capacity) {
+                model.subList(0, model.size() - capacity).clear();
+            }
             equal(new ArrayList<>(queue), model);
             final Iterator<Integer> cursor = queue.iterator();
             final Iterator<Integer> expected = model.iterator();
             int index = 0;
             while (expected.hasNext()) {
                 equal(cursor.next(), expected.next());
-                if ((index++ & 3) == 0) { cursor.remove(); expected.remove(); }
+                if ((index++ & 3) == 0) {
+                    cursor.remove();
+                    expected.remove();
+                }
             }
             equal(cursor.hasNext(), false);
             equal(new ArrayList<>(queue), model);
@@ -89,5 +100,7 @@ public final class CollectionRingFilterIntegration {
                 + " digest=" + Long.toHexString(digest));
     }
 
-    public static void main(final String[] args) { verify(); }
+    public static void main(final String[] args) {
+        verify();
+    }
 }

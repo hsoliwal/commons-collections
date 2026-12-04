@@ -28,14 +28,22 @@ public final class TreeListBulkRangeContract {
 
     private static final class Item {
         private final int id;
-        private Item(final int id) { this.id = id; }
-        @Override public boolean equals(final Object value) { throw new AssertionError("unexpected payload equals"); }
-        @Override public int hashCode() { throw new AssertionError("unexpected payload hash"); }
+        private Item(final int id) {
+            this.id = id;
+        }
+        @Override public boolean equals(final Object value) {
+            throw new AssertionError("unexpected payload equals");
+        }
+        @Override public int hashCode() {
+            throw new AssertionError("unexpected payload hash");
+        }
     }
 
     private void check(final boolean result, final String message) {
         checks++;
-        if (!result) { throw new AssertionError(message); }
+        if (!result) {
+            throw new AssertionError(message);
+        }
     }
 
     private static Object field(final Object owner, final Class<?> type, final String name) {
@@ -43,28 +51,42 @@ public final class TreeListBulkRangeContract {
             final Field f = type.getDeclaredField(name);
             f.setAccessible(true);
             return f.get(owner);
-        } catch (final ReflectiveOperationException failure) { throw new AssertionError(failure); }
+        } catch (final ReflectiveOperationException failure) {
+            throw new AssertionError(failure);
+        }
     }
 
-    private static Object field(final Object owner, final String name) { return field(owner, owner.getClass(), name); }
-    private static Object store(final TreeList<?> list) { return field(list, TreeList.class, "slots"); }
-    private static int modifications(final TreeList<?> list) { return (Integer) field(list.listIterator(), "expectedModCount"); }
+    private static Object field(final Object owner, final String name) {
+        return field(owner, owner.getClass(), name);
+    }
+    private static Object store(final TreeList<?> list) {
+        return field(list, TreeList.class, "slots");
+    }
+    private static int modifications(final TreeList<?> list) {
+        return (Integer) field(list.listIterator(), "expectedModCount");
+    }
     private static Object[] lanes(final TreeList<?> list) {
         final Object[] result = new Object[LANES.length];
-        for (int i = 0; i < result.length; i++) { result[i] = field(store(list), LANES[i]); }
+        for (int i = 0; i < result.length; i++) {
+            result[i] = field(store(list), LANES[i]);
+        }
         return result;
     }
 
     private static List<Item> input(final int n) {
         final List<Item> result = new ArrayList<>(n);
         final Item repeated = new Item(-17);
-        for (int i = 0; i < n; i++) { result.add(i % 11 == 0 ? null : i % 7 == 0 ? repeated : new Item(i)); }
+        for (int i = 0; i < n; i++) {
+            result.add(i % 11 == 0 ? null : i % 7 == 0 ? repeated : new Item(i));
+        }
         return result;
     }
 
     private int validateTree(final int slot, final int parentRank, final int[] left, final int[] right,
             final int[] ranks, final byte[] heights, final byte[] flags, final boolean[] seen, final List<Integer> order) {
-        if (slot == -1) { return -1; }
+        if (slot == -1) {
+            return -1;
+        }
         check(slot >= 0 && slot < seen.length && !seen[slot], "tree cycle or invalid slot");
         seen[slot] = true;
         check((flags[slot] & 4) != 0, "tree slot not live");
@@ -104,8 +126,12 @@ public final class TreeListBulkRangeContract {
             check(values[slot] == item && actual.get(i) == item && exported[i] == item && typed[i] == item,
                     "payload reference or order changed");
             check(backwards.previous() == expected.get(expected.size() - 1 - i), "reverse thread wrong");
-            if ((flags[slot] & 1) != 0) { check(left[slot] == (i == 0 ? -1 : order.get(i - 1)), "predecessor thread wrong"); }
-            if ((flags[slot] & 2) != 0) { check(right[slot] == (i + 1 == order.size() ? -1 : order.get(i + 1)), "successor thread wrong"); }
+            if ((flags[slot] & 1) != 0) {
+                check(left[slot] == (i == 0 ? -1 : order.get(i - 1)), "predecessor thread wrong");
+            }
+            if ((flags[slot] & 2) != 0) {
+                check(right[slot] == (i + 1 == order.size() ? -1 : order.get(i + 1)), "successor thread wrong");
+            }
             digest = 31 * digest + (item == null ? -1 : item.id);
         }
         check(!backwards.hasPrevious(), "reverse traversal end");
@@ -114,7 +140,9 @@ public final class TreeListBulkRangeContract {
             seen[free] = true;
             check(values[free] == null && flags[free] == 0, "freed payload not released");
         }
-        for (final boolean accounted : seen) { check(accounted, "orphan slot"); }
+        for (final boolean accounted : seen) {
+            check(accounted, "orphan slot");
+        }
         check((Integer) field(slots, "detached") == -1, "unreleased detached slot");
     }
 
@@ -127,11 +155,19 @@ public final class TreeListBulkRangeContract {
         ranges++;
         check(modifications(actual) - modifications == to - from, "modCount increment changed");
         final Object[] after = lanes(actual);
-        for (int i = 0; i < before.length; i++) { check(before[i] == after[i], "range removal replaced storage"); }
+        for (int i = 0; i < before.length; i++) {
+            check(before[i] == after[i], "range removal replaced storage");
+        }
         if (from != to) {
-            try { stale.next(); throw new AssertionError("stale iterator accepted"); }
-            catch (final ConcurrentModificationException correct) { checks++; }
-        } else if (stale.hasNext()) { check(stale.next() == expected.get(0), "empty range invalidated iterator"); }
+            try {
+                stale.next();
+                throw new AssertionError("stale iterator accepted");
+            } catch (final ConcurrentModificationException correct) {
+                checks++;
+            }
+        } else if (stale.hasNext()) {
+            check(stale.next() == expected.get(0), "empty range invalidated iterator");
+        }
         verifyState(actual, expected);
     }
 
@@ -146,7 +182,9 @@ public final class TreeListBulkRangeContract {
                     final List<Item> expected = input(n);
                     final TreeList<Item> actual = layout == 0 ? new TreeList<>(expected) : new TreeList<>();
                     if (layout != 0) {
-                        for (final Item item : expected) { actual.add(item); }
+                        for (final Item item : expected) {
+                            actual.add(item);
+                        }
                         if (layout == 2) {
                             for (int i = n / 3; i > 0; i--) {
                                 final int at = i * 2;
@@ -179,8 +217,12 @@ public final class TreeListBulkRangeContract {
         check(child.isEmpty() && parent.size() == refParent.size(), "backed view size update");
         child.add(new Item(-3)); refChild.add(child.get(0));
         check(parent.size() == refParent.size(), "nested view insertion size");
-        try { stale.next(); throw new AssertionError("stale parent cursor accepted"); }
-        catch (final ConcurrentModificationException correct) { checks++; }
+        try {
+            stale.next();
+            throw new AssertionError("stale parent cursor accepted");
+        } catch (final ConcurrentModificationException correct) {
+            checks++;
+        }
         verifyState(list, reference);
         parent.clear(); refParent.clear();
         verifyState(list, reference);
@@ -191,7 +233,9 @@ public final class TreeListBulkRangeContract {
         private int failAt = -1;
         private final RuntimeException failure = new IllegalStateException("remove callback");
         @Override public Item remove(final int index) {
-            if (calls++ == failAt) { throw failure; }
+            if (calls++ == failAt) {
+                throw failure;
+            }
             return super.remove(index);
         }
     }
@@ -203,8 +247,12 @@ public final class TreeListBulkRangeContract {
         check(list.calls == 6144 && list.size() == 2048, "subclass remove callbacks bypassed");
         final CallbackList throwing = new CallbackList();
         throwing.addAll(input(8192)); throwing.failAt = 5;
-        try { throwing.subList(0, 7000).clear(); throw new AssertionError("callback failure lost"); }
-        catch (final IllegalStateException actual) { check(actual == throwing.failure, "exception identity lost"); }
+        try {
+            throwing.subList(0, 7000).clear();
+            throw new AssertionError("callback failure lost");
+        } catch (final IllegalStateException actual) {
+            check(actual == throwing.failure, "exception identity lost");
+        }
         check(throwing.calls == 6 && throwing.size() == 8187, "partial subclass removal changed");
     }
 

@@ -9,7 +9,6 @@ import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 import java.util.Random;
-import java.util.function.IntPredicate;
 
 /** Independent executable contracts for the existing bitmap collection owners. */
 public final class BitmapHotPathContract {
@@ -139,7 +138,9 @@ public final class BitmapHotPathContract {
             check(actual.equals(Arrays.asList(0, 1, 65)), "current word frozen; future word live");
             failed = false;
             try {
-                source.processIndices(bit -> { throw sentinel; });
+                source.processIndices(bit -> {
+                    throw sentinel;
+                });
             } catch (final RuntimeException failure) {
                 check(failure == sentinel, "callback exception identity");
                 failed = true;
@@ -191,8 +192,12 @@ public final class BitmapHotPathContract {
         for (int example = 0; example < 800; example++) {
             final long[] a = new long[1 + random.nextInt(33)];
             final long[] b = new long[1 + random.nextInt(33)];
-            for (int i = 0; i < a.length; i++) { a[i] = random.nextLong(); }
-            for (int i = 0; i < b.length; i++) { b[i] = random.nextLong(); }
+            for (int i = 0; i < a.length; i++) {
+                a[i] = random.nextLong();
+            }
+            for (int i = 0; i < b.length; i++) {
+                b[i] = random.nextLong();
+            }
             final SimpleBloomFilter first = filter(a);
             final SimpleBloomFilter second = filter(b);
             for (int variant = 0; variant < 2; variant++) {
@@ -238,7 +243,9 @@ public final class BitmapHotPathContract {
             check(seen.equals(Arrays.asList(1L, 8L, 2L, 4L, 4L, 0L)), "live pair callback ordering");
             final RuntimeException sentinel = new IllegalStateException("pair sentinel");
             try {
-                first.processBitMapPairs(other, (x, y) -> { throw sentinel; });
+                first.processBitMapPairs(other, (x, y) -> {
+                    throw sentinel;
+                });
                 throw new AssertionError("missing exception");
             } catch (final RuntimeException failure) {
                 check(failure == sentinel, "pair exception identity");
@@ -246,12 +253,19 @@ public final class BitmapHotPathContract {
         }
         final SimpleBloomFilter source = filter(new long[] {1, 2});
         final int[] calls = {0};
-        check(!source.processBitMapPairs(predicate -> false, (x, y) -> { calls[0]++; return true; }),
+        check(!source.processBitMapPairs(predicate -> false, (x, y) -> {
+            calls[0]++;
+            return true;
+        }),
                 "producer false preserved");
         equal(calls[0], 0);
         for (final BitMapExtractor other : new BitMapExtractor[] {source, BitMapExtractor.fromBitMapArray(1), null}) {
             boolean failed = false;
-            try { source.processBitMapPairs(other, null); } catch (final NullPointerException expected) { failed = true; }
+            try {
+                source.processBitMapPairs(other, null);
+            } catch (final NullPointerException expected) {
+                failed = true;
+            }
             check(failed, "null pair callback/producer");
         }
     }
@@ -277,14 +291,21 @@ public final class BitmapHotPathContract {
                 final long[] expected = new long[(size + 63) / 64];
                 int positive = 0;
                 for (int i = 0; i < size; i++) {
-                    if (model[i] != 0) { expected[i / 64] |= 1L << i; }
-                    if (model[i] > 0) { positive++; }
+                    if (model[i] != 0) {
+                        expected[i / 64] |= 1L << i;
+                    }
+                    if (model[i] > 0) {
+                        positive++;
+                    }
                 }
                 final long[] actual = filter.asBitMapArray();
                 words(actual, expected);
                 equal(filter.cardinality(), positive);
                 final int[] position = {0};
-                filter.processBitMaps(word -> { equal(word, expected[position[0]++]); return true; });
+                filter.processBitMaps(word -> {
+                    equal(word, expected[position[0]++]);
+                    return true;
+                });
                 equal(position[0], expected.length);
                 if (step % 31 == 0) {
                     final ArrayCountingBloomFilter copy = filter.copy();

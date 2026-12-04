@@ -45,9 +45,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import org.junit.jupiter.api.Test;
-
 import org.apache.commons.collections4.OrderedMapIterator;
+import org.junit.jupiter.api.Test;
 
 /** Contracts for the owning dual-index arrays and their caller-owned projections. */
 class TreeBidiMapArrayStorageTest {

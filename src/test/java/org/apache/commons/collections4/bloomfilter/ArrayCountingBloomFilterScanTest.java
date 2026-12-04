@@ -96,7 +96,10 @@ class ArrayCountingBloomFilterScanTest {
         assertPositiveCells(filter, new int[] {0, Integer.MIN_VALUE, -1, 1, 0, 0, 0, Integer.MAX_VALUE});
         // Callback extraction has an intentionally different, nonzero-cell contract.
         final BitSet nonzero = new BitSet();
-        assertTrue(filter.processIndices(index -> { nonzero.set(index); return true; }));
+        assertTrue(filter.processIndices(index -> {
+            nonzero.set(index);
+            return true;
+        }));
         assertArrayEquals(new int[] {1, 2, 3, 7}, nonzero.stream().toArray());
         assertFalse(filter.subtract(cell(1, 1)));
         assertFalse(filter.add(cell(2, 2)));

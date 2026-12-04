@@ -261,8 +261,8 @@ public class CircularFifoQueue<E> extends AbstractCollection<E>
         int removed = 0;
         for (int i = 0; i < count; i++) {
             final Object value = elements[cursor];
-            if (value == null || (value.getClass() != Integer.class
-                    && value.getClass() != Long.class && value.getClass() != String.class)) {
+            if (value == null || value.getClass() != Integer.class
+                    && value.getClass() != Long.class && value.getClass() != String.class) {
                 return -1;
             }
             // Only final scalar queries reach the exact HashSet here.

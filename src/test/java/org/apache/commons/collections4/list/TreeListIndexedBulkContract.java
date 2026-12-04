@@ -68,7 +68,9 @@ public final class TreeListIndexedBulkContract {
     private static int visit(final int slot, final int parent, final int[] left, final int[] right,
             final int[] positions, final byte[] heights, final byte[] flags,
             final boolean[] live, final List<Integer> order) {
-        if (slot == -1) { return -1; }
+        if (slot == -1) {
+            return -1;
+        }
         check(slot >= 0 && slot < live.length && !live[slot], "invalid or repeated live slot");
         check((flags[slot] & 4) != 0, "non-live tree slot");
         live[slot] = true;
@@ -126,8 +128,12 @@ public final class TreeListIndexedBulkContract {
             check(payload[slot] == null && flags[slot] == 0 && heights[slot] == 0
                     && positions[slot] == 0 && right[slot] == -1, "free slot retains state");
         }
-        for (final boolean accounted : live) { check(accounted, "orphaned slot"); }
-        for (int slot = used; slot < payload.length; slot++) { check(payload[slot] == null, "unused payload"); }
+        for (final boolean accounted : live) {
+            check(accounted, "orphaned slot");
+        }
+        for (int slot = used; slot < payload.length; slot++) {
+            check(payload[slot] == null, "unused payload");
+        }
         check((Integer) field(store, "detached") == -1, "unreleased detached slot");
     }
 
@@ -147,10 +153,16 @@ public final class TreeListIndexedBulkContract {
                     final Object oldValues = field(store, "values");
                     equal(list.addAll(index, source), model.addAll(index, input));
                     check((Integer) field(list.iterator(), "expectedModCount") == beforeMod + added, "modCount delta");
-                    if (recycled) { check(field(store, "values") == oldValues, "unnecessary payload reallocation"); }
+                    if (recycled) {
+                        check(field(store, "values") == oldValues, "unnecessary payload reallocation");
+                    }
                     if (added != 0) {
-                        try { stale.next(); throw new AssertionError("stale iterator accepted mutation"); }
-                        catch (final ConcurrentModificationException expected) { checks++; }
+                        try {
+                            stale.next();
+                            throw new AssertionError("stale iterator accepted mutation");
+                        } catch (final ConcurrentModificationException expected) {
+                            checks++;
+                        }
                     }
                     check(Arrays.equals(source.toArray(), input.toArray()), "source changed");
                     state(list, model);
@@ -181,8 +193,11 @@ public final class TreeListIndexedBulkContract {
     }
 
     private static String run(final TreeList<Integer> list, final int at, final Collection<Integer> source) {
-        try { return "result:" + list.addAll(at, source); }
-        catch (final RuntimeException failure) { return failure.getClass().getName() + ":" + failure.getMessage(); }
+        try {
+            return "result:" + list.addAll(at, source);
+        } catch (final RuntimeException failure) {
+            return failure.getClass().getName() + ":" + failure.getMessage();
+        }
     }
 
     private static void fallbacks() {
@@ -214,7 +229,9 @@ public final class TreeListIndexedBulkContract {
         check(target.calls.size() == 2048, "subclass add dispatch bypassed");
         final ArrayList<Integer> subclassSource = new ArrayList<Integer>() {
             private static final long serialVersionUID = 1L;
-            @Override public Iterator<Integer> iterator() { throw new IllegalStateException("source iterator"); }
+            @Override public Iterator<Integer> iterator() {
+                throw new IllegalStateException("source iterator");
+            }
         };
         subclassSource.addAll(values(4096, 0));
         equal(run(owner(4096, 4096), 0, subclassSource), "java.lang.IllegalStateException:source iterator");
@@ -223,16 +240,24 @@ public final class TreeListIndexedBulkContract {
     private static Collection<Integer> source(final TreeList<Integer> target,
             final List<String> calls, final boolean reentrant) {
         return new AbstractCollection<Integer>() {
-            @Override public int size() { calls.add("size"); return 4096; }
+            @Override public int size() {
+                calls.add("size");
+                return 4096;
+            }
             @Override public Iterator<Integer> iterator() {
                 calls.add("iterator");
                 return new Iterator<Integer>() {
                     private int cursor;
-                    @Override public boolean hasNext() { calls.add("has:" + cursor); return cursor < 11; }
+                    @Override public boolean hasNext() {
+                        calls.add("has:" + cursor);
+                        return cursor < 11;
+                    }
                     @Override public Integer next() {
                         calls.add("next:" + cursor);
                         if (cursor == 4) {
-                            if (reentrant) { target.add(0, 999); }
+                            if (reentrant) {
+                                target.add(0, 999);
+                            }
                             throw new IllegalStateException("source failure");
                         }
                         return cursor++;
@@ -280,5 +305,7 @@ public final class TreeListIndexedBulkContract {
         System.out.println("INDEXED_BULK_PASS checks=" + checks + " digest=" + Long.toHexString(digest));
     }
 
-    public static void main(final String[] args) throws ReflectiveOperationException { verify(); }
+    public static void main(final String[] args) throws ReflectiveOperationException {
+        verify();
+    }
 }

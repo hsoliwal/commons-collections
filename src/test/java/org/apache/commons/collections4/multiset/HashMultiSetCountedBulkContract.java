@@ -19,7 +19,6 @@ package org.apache.commons.collections4.multiset;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.ConcurrentModificationException;
-import java.util.HashSet;
 
 /** Executable MultiSet-specific counted-bulk and legacy callback contract. */
 public final class HashMultiSetCountedBulkContract {
@@ -115,7 +114,9 @@ public final class HashMultiSetCountedBulkContract {
 
     private static final class UserKey {
         private int calls;
-        @Override public int hashCode() { return ++calls; }
+        @Override public int hashCode() {
+            return ++calls;
+        }
     }
 
     private static final class Subclass extends HashMultiSet<String> {

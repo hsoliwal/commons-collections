@@ -1124,7 +1124,7 @@ public class TreeList<E> extends AbstractList<E> {
     @Override
     public boolean addAll(final int index, final Collection<? extends E> c) {
         if (getClass() != TreeList.class || c == null || c == this
-                || (c.getClass() != ArrayList.class && c.getClass() != TreeList.class)
+                || c.getClass() != ArrayList.class && c.getClass() != TreeList.class
                 || index < 0 || index > size || size < 4096) {
             return super.addAll(index, c);
         }

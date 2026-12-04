@@ -30,7 +30,9 @@ public final class BloomBulkSetContract {
 
     private void check(final boolean value, final String label) {
         checks++;
-        if (!value) { throw new AssertionError(label); }
+        if (!value) {
+            throw new AssertionError(label);
+        }
     }
 
     private static Object field(final Object owner, final String name) {
@@ -38,7 +40,9 @@ public final class BloomBulkSetContract {
             final Field f = owner.getClass().getDeclaredField(name);
             f.setAccessible(true);
             return f.get(owner);
-        } catch (final ReflectiveOperationException failure) { throw new AssertionError(failure); }
+        } catch (final ReflectiveOperationException failure) {
+            throw new AssertionError(failure);
+        }
     }
 
     private static void set(final Object owner, final String name, final Object value) {
@@ -46,12 +50,15 @@ public final class BloomBulkSetContract {
             final Field f = owner.getClass().getDeclaredField(name);
             f.setAccessible(true);
             f.set(owner, value);
-        } catch (final ReflectiveOperationException failure) { throw new AssertionError(failure); }
+        } catch (final ReflectiveOperationException failure) {
+            throw new AssertionError(failure);
+        }
     }
 
     private static String outcome(final java.util.function.BooleanSupplier action) {
-        try { return Boolean.toString(action.getAsBoolean()); }
-        catch (final RuntimeException failure) {
+        try {
+            return Boolean.toString(action.getAsBoolean());
+        } catch (final RuntimeException failure) {
             return failure.getClass().getName() + ":" + failure.getMessage();
         }
     }
@@ -116,7 +123,9 @@ public final class BloomBulkSetContract {
                     throw sentinel;
                 });
                 throw new AssertionError("producer failure swallowed");
-            } catch (final IllegalStateException failure) { check(failure == sentinel, "producer identity"); }
+            } catch (final IllegalStateException failure) {
+                check(failure == sentinel, "producer identity");
+            }
             check(callbacks[0] == 1 && target.asIndexArray()[0] == 0, "producer partial effect");
             check((Integer) field(target, "cardinality") == 0, "stale cache changed after failure");
             check(!target.contains((IndexExtractor) predicate -> false), "producer result ignored");
@@ -129,14 +138,18 @@ public final class BloomBulkSetContract {
     private static SparseBloomFilter sparse(final int count, final int offset, final int step, final int bits) {
         final SparseBloomFilter filter = new SparseBloomFilter(Shape.fromKM(1, bits));
         final int[] values = new int[count];
-        for (int i = 0; i < count; i++) { values[i] = offset + i * step; }
+        for (int i = 0; i < count; i++) {
+            values[i] = offset + i * step;
+        }
         outcome(() -> filter.merge(IndexExtractor.fromIndexArray(values)));
         return filter;
     }
 
     private int visit(final Object store, final int slot, final long minimum, final long maximum,
             final boolean[] seen) {
-        if (slot == -1) { return -1; }
+        if (slot == -1) {
+            return -1;
+        }
         check(slot >= 0 && slot < seen.length && !seen[slot], "tree slot ownership");
         seen[slot] = true;
         final int key = ((int[]) field(store, "keys"))[slot];
@@ -153,7 +166,9 @@ public final class BloomBulkSetContract {
         final int size = (Integer) field(store, "size");
         final boolean[] seen = new boolean[size];
         visit(store, (Integer) field(store, "root"), Long.MIN_VALUE, Long.MAX_VALUE, seen);
-        for (final boolean found : seen) { check(found, "orphaned slot"); }
+        for (final boolean found : seen) {
+            check(found, "orphaned slot");
+        }
         final int[] order = filter.asIndexArray();
         check(order.length == size && filter.cardinality() == size, "sparse count");
         final int[] keys = (int[]) field(store, "keys");
@@ -210,9 +225,14 @@ public final class BloomBulkSetContract {
         final SparseBloomFilter target = sparse(100, 0, 2, 65536);
         final RuntimeException failure = new IllegalStateException("source callback");
         try {
-            target.merge((IndexExtractor) predicate -> { predicate.test(777); throw failure; });
+            target.merge((IndexExtractor) predicate -> {
+                predicate.test(777);
+                throw failure;
+            });
             throw new AssertionError("missing callback failure");
-        } catch (final IllegalStateException caught) { check(caught == failure, "callback identity"); }
+        } catch (final IllegalStateException caught) {
+            check(caught == failure, "callback identity");
+        }
         check(target.contains(IndexExtractor.fromIndexArray(777)), "callback prefix lost");
         invariant(target);
     }
@@ -225,5 +245,7 @@ public final class BloomBulkSetContract {
                 + " digest=" + Long.toHexString(test.digest));
     }
 
-    public static void main(final String[] args) { verify(); }
+    public static void main(final String[] args) {
+        verify();
+    }
 }

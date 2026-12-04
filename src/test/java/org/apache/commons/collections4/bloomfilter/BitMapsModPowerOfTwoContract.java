@@ -19,6 +19,7 @@ package org.apache.commons.collections4.bloomfilter;
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 import java.util.Random;
+
 import com.sun.management.ThreadMXBean;
 
 /** Exact unsigned modular correctness and an optional performance admission. */

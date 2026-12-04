@@ -159,7 +159,9 @@ public final class CircularFifoQueueBulkFilterContract {
                                 final Object storage = field(actual, "elements");
                                 final Iterator<Object> a = actual.iterator();
                                 final Iterator<Object> b = expected.iterator();
-                                if (count > 1) { check(a.next() == b.next(), "initial iterator identity"); }
+                                if (count > 1) {
+                                    check(a.next() == b.next(), "initial iterator identity");
+                                }
                                 equal(bulk(actual, membership, retain), serial(expected, membership, retain));
                                 check(field(actual, "elements") == storage, "backing array replaced");
                                 state(actual, expected);
@@ -219,7 +221,9 @@ public final class CircularFifoQueueBulkFilterContract {
             task.run();
             return "OK";
         } catch (final RuntimeException thrown) {
-            if (sentinel != null) { check(thrown == sentinel, "callback exception identity"); }
+            if (sentinel != null) {
+                check(thrown == sentinel, "callback exception identity");
+            }
             return thrown.getClass().getName() + ":" + thrown.getMessage();
         }
     }
@@ -228,16 +232,27 @@ public final class CircularFifoQueueBulkFilterContract {
         private static final long serialVersionUID = 1L;
         private final ArrayList<String> trace = new ArrayList<>();
 
-        HookQueue() { super(513); }
+        HookQueue() {
+            super(513);
+        }
 
         @Override
         public Iterator<Object> iterator() {
             trace.add("iterator");
             final Iterator<Object> iterator = super.iterator();
             return new Iterator<Object>() {
-                @Override public boolean hasNext() { trace.add("has"); return iterator.hasNext(); }
-                @Override public Object next() { trace.add("next"); return iterator.next(); }
-                @Override public void remove() { trace.add("remove"); iterator.remove(); }
+                @Override public boolean hasNext() {
+                    trace.add("has");
+                    return iterator.hasNext();
+                }
+                @Override public Object next() {
+                    trace.add("next");
+                    return iterator.next();
+                }
+                @Override public void remove() {
+                    trace.add("remove");
+                    iterator.remove();
+                }
             };
         }
     }
@@ -245,7 +260,9 @@ public final class CircularFifoQueueBulkFilterContract {
     private static void fallbacks() throws Exception {
         for (final boolean retain : new boolean[] {false, true}) {
             final Object[] values = new Object[513];
-            for (int i = 0; i < values.length; i++) { values[i] = Integer.valueOf(i); }
+            for (int i = 0; i < values.length; i++) {
+                values[i] = Integer.valueOf(i);
+            }
             for (final int stop : new int[] {0, 1, 2, 17, 67, 128}) {
                 final RuntimeException sentinel = new IllegalArgumentException("membership sentinel");
                 final CircularFifoQueue<Object> a = fixture(513, 257, values);
@@ -254,14 +271,20 @@ public final class CircularFifoQueueBulkFilterContract {
                 final TrackingSet right = new TrackingSet(sentinel);
                 left.owner = a; right.owner = b; left.stop = right.stop = stop;
                 left.mutate = right.mutate = 9;
-                for (int i = 0; i < values.length; i += 2) { left.add(Integer.valueOf(i)); right.add(Integer.valueOf(i)); }
+                for (int i = 0; i < values.length; i += 2) {
+                    left.add(Integer.valueOf(i));
+                    right.add(Integer.valueOf(i));
+                }
                 equal(failure(() -> bulk(a, left, retain), sentinel), failure(() -> serial(b, right, retain), sentinel));
                 equal(left.trace, right.trace);
                 state(a, b);
             }
             final HookQueue a = new HookQueue();
             final HookQueue b = new HookQueue();
-            for (final Object value : values) { a.add(value); b.add(value); }
+            for (final Object value : values) {
+                a.add(value);
+                b.add(value);
+            }
             final HashSet<Object> membership = new HashSet<>(Arrays.asList(0, 1, 64, 128));
             equal(bulk(a, membership, retain), serial(b, membership, retain));
             equal(a.trace, b.trace);
@@ -290,14 +313,22 @@ public final class CircularFifoQueueBulkFilterContract {
         private static int remaining;
         private static RuntimeException failure;
 
-        CallbackKey(final int id) { this.id = id; }
+        CallbackKey(final int id) {
+            this.id = id;
+        }
         @Override public int hashCode() {
             TRACE.add(id);
-            if (--remaining == 0) { throw failure; }
+            if (--remaining == 0) {
+                throw failure;
+            }
             return id;
         }
-        @Override public boolean equals(final Object value) { return value == this; }
-        @Override public String toString() { return "callback-" + id; }
+        @Override public boolean equals(final Object value) {
+            return value == this;
+        }
+        @Override public String toString() {
+            return "callback-" + id;
+        }
     }
 
     private static void payloadCallbacks() throws Exception {
@@ -307,7 +338,9 @@ public final class CircularFifoQueueBulkFilterContract {
         }
         final HashSet<Object> membership = new HashSet<>();
         CallbackKey.remaining = -1;
-        for (int i = 0; i < values.length; i += 2) { membership.add(values[i]); }
+        for (int i = 0; i < values.length; i += 2) {
+            membership.add(values[i]);
+        }
         for (final boolean retain : new boolean[] {false, true}) {
             final CircularFifoQueue<Object> a = fixture(513, 257, values);
             final CircularFifoQueue<Object> b = fixture(513, 257, values);
@@ -336,7 +369,9 @@ public final class CircularFifoQueueBulkFilterContract {
             final int family = random.nextInt(3);
             for (int i = 0; i < count; i++) {
                 values[i] = scalar(random.nextInt(311), family);
-                if (random.nextBoolean()) { membership.add(values[i]); }
+                if (random.nextBoolean()) {
+                    membership.add(values[i]);
+                }
             }
             final CircularFifoQueue<Object> a = fixture(capacity, rotation, values);
             final CircularFifoQueue<Object> b = fixture(capacity, rotation, values);

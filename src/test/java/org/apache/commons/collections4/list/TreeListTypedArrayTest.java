@@ -4,8 +4,8 @@
  */
 package org.apache.commons.collections4.list;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
 
 /** Native JUnit entry point for the independently executable export contract. */
 class TreeListTypedArrayTest {
