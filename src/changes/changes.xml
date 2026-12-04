@@ -29,8 +29,10 @@
       upstream ones). They are not in apache/commons-collections. Nothing has
       been released from the fork, and the version and date of this section
       are unchanged.
-      - Checked against fork master 9e9ad3f (merge of fork #102, 2026-11-30).
-        The fork has merged 100 pull requests, #1 to #102. #4, #6 and #16 were
+      - Checked against fork master 838edc8 (merge of fork #105, 2026-12-01)
+        on 2026-12-04; no pull request was merged after #105. The previous
+        check was at 9e9ad3f (merge of fork #102, 2026-11-30).
+        The fork has merged 103 pull requests, #1 to #105. #4, #6 and #16 were
         merged into other branches and are not on master. #7 renamed the
         packages and #76 restored org.apache.commons.collections4, so the net
         package change is none.
@@ -38,19 +40,40 @@
         diagnostics, not CI benchmarks.
       - No CI evidence: no workflow has run on the fork since 2026-10-22
         (run 39797224937), and no pull request merged after that (#15 to
-        #102) has run in CI. Fork pull requests such as #101 and #102 state
+        #105) has run in CI; GitHub lists no Actions run after that date as
+        of 2026-12-04. Fork pull requests such as #101, #102 and #104 state
         that GitHub Actions is paused on the fork; the repository's own
         Actions setting is enabled. The last master run that reached the
         tests (2026-10-19 10:18 UTC) ran 22,257 tests with 0 failures and
         stopped at Checkstyle. The two later master Java CI runs that day
         (after #9 and #13) failed at test compilation on Java 11.
+
+      Changes merged after the previous check (fork #103 to #105, 2026-11-30
+      to 2026-12-01); #103 added this comment and the fork entries below:
+      - Fixes: none in main code.
+      - Performance: none.
+      - CI and build: #105 adds a manual trigger (workflow_dispatch) to
+        maven.yml; push and pull-request triggers, the Java matrix and the
+        default goal are unchanged. It has not been used.
+      - Tests: #104 makes TreeListArrayStorageProof and
+        PermutationIteratorArrayContract independent of JDK 9+ and JDK 11+
+        library behaviour, for the two JDK 8-only failures that #95's local
+        JDK 8 run reported (see the [test] entry below). #104 reports local
+        runs on Java 21 compiling with release 8 (103 TreeList and
+        permutation tests, 0 failures) and mutation checks; no JDK 8 run and
+        no full suite.
+      - Known issues and holds: no CI run exists for #104 or #105, or for
+        master; the JDK 8 fixes of #98, #100 and #104 have not been confirmed
+        on a JDK 8; #104 leaves the existing Checkstyle findings in the two
+        changed files (1,926 project-wide, as #104 reports).
       - The fork keeps upstream's coordinates:
         org.apache.commons:commons-collections4:4.6.1-SNAPSHOT, the same as
         upstream master.
 
       Open before release (owner decisions, not decided here):
       - CI of record: re-enable Actions or name another CI, then run maven.yml
-        on the release commit.
+        on the release commit. Since #105, maven.yml can also be started
+        manually.
       - IteratorTraversalTest: ratify fork #100, which follows upstream
         COLLECTIONS-900 (live child, cycle error) and re-baselines the frozen
         trace, or restore the earlier flattening in IteratorChain, which
@@ -91,8 +114,10 @@
     <action type="fix" dev="ggregory" due-to="Gary Gregory">Fix AbstractReferenceMap.ReferenceEntry.setValue(V) to throw NullPointerException on null input (contract).</action>
     <action type="fix" dev="ggregory" due-to="Manfred Baedke, Gary Gregory" issue="COLLECTIONS-900">Preserve iteration state, subclass behavior, and later child additions when chaining IteratorChain instances. Reject detected cycles during traversal and removal (#730, #755).</action>
     <action type="fix" dev="hsoliwal" due-to="Hitesh Soliwal">LRUMap: a null key put into a full map is reachable again through get(null), containsKey(null) and remove(null). AbstractHashedMap.reuseEntry now stores convertKey(key), as createEntry does. The pull request states that upstream master has the same defect (hsoliwal/commons-collections#84).</action>
+    <action type="fix" dev="hsoliwal" due-to="Hitesh Soliwal">[test] TreeListArrayStorageProof records the reference ArrayList's IndexOutOfBoundsException subclasses at the List-contract level, so JDK 8's ArrayIndexOutOfBoundsException for remove(-1) no longer fails the comparison; TreeList itself must still throw exactly IndexOutOfBoundsException. PermutationIteratorArrayContract checks the short-source snapshot by identity instead of List.equals, which on JDK 8 to 10 called the payload's equals. Test code only (hsoliwal/commons-collections#104).</action>
     <!-- ADD -->
     <action type="add" dev="hsoliwal" due-to="Hitesh Soliwal">[build] Opt-in POM profiles m3-quality-verify, m3-quality-security and m3-quality-sonar (hsoliwal/commons-collections#19), and chromellm-advice (hsoliwal/commons-collections#82, #89). They are inactive unless selected; chromellm-advice is activated by -Dchromellm.advice=true and never changes the build result.</action>
+    <action type="add" dev="hsoliwal" due-to="Hitesh Soliwal">[build] The Java CI workflow (maven.yml) can also be started manually through workflow_dispatch; its other triggers, Java matrix and Maven goal are unchanged (hsoliwal/commons-collections#105).</action>
     <!-- UPDATE -->
     <action type="update" dev="ggregory" due-to="Gary Gregory">Bump org.apache.commons:commons-parent from 104 to 107.</action>
     <action type="update" dev="ggregory" due-to="Gary Gregory">[test] Bump com.google.guava:guava-testlib from 33.6.0-jre to 33.7.1-jre (#733).</action>
