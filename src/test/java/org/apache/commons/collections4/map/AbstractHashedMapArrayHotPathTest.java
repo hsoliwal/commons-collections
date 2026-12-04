@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+
 import org.junit.jupiter.api.Test;
 
 /** Contract tests for the original array-backed AbstractHashedMap capacity and clear paths. */
@@ -33,13 +34,23 @@ class AbstractHashedMapArrayHotPathTest {
 
     private static final class Probe extends HashedMap<Integer, Integer> {
         private static final long serialVersionUID = 1L;
-        Probe(int initialCapacity) { super(initialCapacity); }
-        int round(int suggested) { return calculateNewCapacity(suggested); }
-        int buckets() { return data.length; }
-        int changes() { return modCount; }
+        Probe(int initialCapacity) {
+            super(initialCapacity);
+        }
+        int round(int suggested) {
+            return calculateNewCapacity(suggested);
+        }
+        int buckets() {
+            return data.length;
+        }
+        int changes() {
+            return modCount;
+        }
         boolean allHeadsEmpty() {
             for (Object entry : data) {
-                if (entry != null) return false;
+                if (entry != null) {
+                    return false;
+                }
             }
             return true;
         }
@@ -51,31 +62,37 @@ class AbstractHashedMapArrayHotPathTest {
         if (suggested > MAX_CAP) {
             capacity = MAX_CAP;
         } else {
-            while (capacity < suggested) capacity <<= 1;
-            if (capacity > MAX_CAP) capacity = MAX_CAP;
+            while (capacity < suggested) {
+                capacity <<= 1;
+            }
+            if (capacity > MAX_CAP) {
+                capacity = MAX_CAP;
+            }
         }
         return capacity;
     }
 
     @Test
     void capacityBoundaryAndRandomDifferential() {
-        Probe map = new Probe(1);
-        int[] special = {Integer.MIN_VALUE, -1, 0, 1, 2, 3, 4, 5, MAX_CAP - 1,
+        final Probe map = new Probe(1);
+        final int[] special = {Integer.MIN_VALUE, -1, 0, 1, 2, 3, 4, 5, MAX_CAP - 1,
                 MAX_CAP, MAX_CAP + 1, Integer.MAX_VALUE};
-        for (int value : special) assertEquals(referenceCapacity(value), map.round(value));
+        for (int value : special) {
+            assertEquals(referenceCapacity(value), map.round(value));
+        }
         for (int bit = 0; bit <= 30; ++bit) {
-            int capacity = 1 << bit;
+            final int capacity = 1 << bit;
             for (long delta = -2; delta <= 2; ++delta) {
-                long proposed = (long) capacity + delta;
+                final long proposed = (long) capacity + delta;
                 if (proposed <= Integer.MAX_VALUE && proposed >= Integer.MIN_VALUE) {
-                    int input = (int) proposed;
+                    final int input = (int) proposed;
                     assertEquals(referenceCapacity(input), map.round(input));
                 }
             }
         }
-        Random random = new Random(0x5A7B10L);
+        final Random random = new Random(0x5A7B10L);
         for (int i = 0; i < 200_000; ++i) {
-            int proposed = random.nextInt();
+            final int proposed = random.nextInt();
             assertEquals(referenceCapacity(proposed), map.round(proposed));
         }
         assertEquals(1, map.buckets());
@@ -83,23 +100,27 @@ class AbstractHashedMapArrayHotPathTest {
 
     @Test
     void emptyClearRetainsArrayAndAdvancesFailFastCounter() {
-        Probe map = new Probe(1 << 15);
-        int initial = map.changes();
-        Object backing = map.data;
+        final Probe map = new Probe(1 << 15);
+        final int initial = map.changes();
+        final Object backing = map.data;
         map.clear();
         assertSame(backing, map.data);
         assertEquals(initial + 1, map.changes());
         assertEquals(0, map.size());
         assertTrue(map.allHeadsEmpty());
-        for (int i = 0; i < 128; ++i) map.clear();
+        for (int i = 0; i < 128; ++i) {
+            map.clear();
+        }
         assertSame(backing, map.data);
         assertEquals(initial + 129, map.changes());
     }
 
     @Test
     void nonEmptyClearReleasesAllBucketReferencesAndReusesMap() {
-        Probe map = new Probe(128);
-        for (int i = 0; i < 300; ++i) map.put(i, i * 7);
+        final Probe map = new Probe(128);
+        for (int i = 0; i < 300; ++i) {
+            map.put(i, i * 7);
+        }
         assertEquals(300, map.size());
         map.clear();
         assertTrue(map.allHeadsEmpty());
@@ -116,12 +137,12 @@ class AbstractHashedMapArrayHotPathTest {
 
     @Test
     void randomizedMapAndClearParity() {
-        Probe map = new Probe(16);
-        Map<Integer, Integer> reference = new HashMap<>();
-        Random random = new Random(20261114);
+        final Probe map = new Probe(16);
+        final Map<Integer, Integer> reference = new HashMap<>();
+        final Random random = new Random(20261114);
         for (int iteration = 0; iteration < 25_000; ++iteration) {
-            Integer key = random.nextInt(140) == 0 ? null : random.nextInt(350) - 175;
-            Integer value = random.nextInt(70) == 0 ? null : random.nextInt();
+            final Integer key = random.nextInt(140) == 0 ? null : random.nextInt(350) - 175;
+            final Integer value = random.nextInt(70) == 0 ? null : random.nextInt();
             switch (random.nextInt(5)) {
                 case 0:
                 case 1:

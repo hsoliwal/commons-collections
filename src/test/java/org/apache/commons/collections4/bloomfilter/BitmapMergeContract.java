@@ -163,14 +163,21 @@ public final class BitmapMergeContract {
                     final long[] expected = new long[(bits + 63) / 64];
                     int cardinality = 0;
                     for (int i = 0; i < bits; i++) {
-                        if (counts[i] != 0) { expected[i >>> 6] |= 1L << i; cardinality++; }
+                        if (counts[i] != 0) {
+                            expected[i >>> 6] |= 1L << i;
+                            cardinality++;
+                        }
                     }
                     final long[] actual = filter.asBitMapArray();
                     check(Arrays.equals(actual, expected), "valid sparse/dense export");
-                    for (final long word : expected) { fingerprint = fingerprint * 31 + word; }
+                    for (final long word : expected) {
+                        fingerprint = fingerprint * 31 + word;
+                    }
                     equal(filter.cardinality(), cardinality);
                     check(filter.isValid(), "valid fixture unexpectedly invalid");
-                    if (actual.length != 0) { actual[0] = ~actual[0]; }
+                    if (actual.length != 0) {
+                        actual[0] = ~actual[0];
+                    }
                     check(Arrays.equals(filter.asBitMapArray(), expected), "export aliases the owner");
                     final int index = random.nextInt(bits);
                     if (counts[index] == 0 || random.nextBoolean()) {

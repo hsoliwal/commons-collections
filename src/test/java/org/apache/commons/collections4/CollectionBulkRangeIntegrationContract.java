@@ -16,6 +16,7 @@ import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+
 import org.apache.commons.collections4.iterators.ListIteratorWrapper;
 import org.apache.commons.collections4.iterators.PermutationIterator;
 import org.apache.commons.collections4.list.TreeList;
@@ -26,23 +27,33 @@ public final class CollectionBulkRangeIntegrationContract {
     private long checks;
     private void check(final boolean value, final String message) {
         checks++;
-        if (!value) { throw new AssertionError(message); }
+        if (!value) {
+            throw new AssertionError(message);
+        }
     }
     private CollectionBulkRangeIntegrationContract() { }
     private void run() {
         for (int pass = 0; pass < 8; pass++) {
             final StaticBucketMap<Integer, Integer> map = new StaticBucketMap<>(4095);
-            for (int i = 0; i < 8192; i++) { map.put(i, i + pass); }
+            for (int i = 0; i < 8192; i++) {
+                map.put(i, i + pass);
+            }
             final TreeList<Integer> tree = new TreeList<>(map.keySet());
             final List<Integer> reference = new ArrayList<>(tree);
             final Iterator<Integer> source = tree.iterator();
             // Deliberately hide ListIterator so replay uses its actual paged cache.
             final ListIteratorWrapper<Integer> replay = new ListIteratorWrapper<>(new Iterator<Integer>() {
-                @Override public boolean hasNext() { return source.hasNext(); }
-                @Override public Integer next() { return source.next(); }
+                @Override public boolean hasNext() {
+                    return source.hasNext();
+                }
+                @Override public Integer next() {
+                    return source.next();
+                }
             });
             final List<Integer> cached = new ArrayList<>();
-            for (int i = 0; i < 2049; i++) { cached.add(replay.next()); }
+            for (int i = 0; i < 2049; i++) {
+                cached.add(replay.next());
+            }
             final Map.Entry<Integer, Integer> held = map.entrySet().iterator().next();
             final Integer heldKey = held.getKey();
             final List<Integer> parent = tree.subList(64, 8100);
@@ -51,9 +62,15 @@ public final class CollectionBulkRangeIntegrationContract {
             reference.subList(96, 7064).clear();
             check(tree.equals(reference) && child.isEmpty() && parent.size() == 1068, "large backed range");
             replay.reset();
-            for (int i = 0; i < cached.size(); i++) { check(replay.next() == cached.get(i), "cached reference changed"); }
-            try { replay.next(); throw new AssertionError("underlying stale tree cursor accepted"); }
-            catch (final ConcurrentModificationException expected) { checks++; }
+            for (int i = 0; i < cached.size(); i++) {
+                check(replay.next() == cached.get(i), "cached reference changed");
+            }
+            try {
+                replay.next();
+                throw new AssertionError("underlying stale tree cursor accepted");
+            } catch (final ConcurrentModificationException expected) {
+                checks++;
+            }
             final List<Integer> six = new ArrayList<>(tree.subList(0, 6));
             final PermutationIterator<Integer> permutations = new PermutationIterator<>(six);
             int count = 0;
@@ -79,5 +96,7 @@ public final class CollectionBulkRangeIntegrationContract {
         test.run();
         System.out.println("BULK_RANGE_INTEGRATION_PASS checks=" + test.checks);
     }
-    public static void main(final String[] args) { verify(); }
+    public static void main(final String[] args) {
+        verify();
+    }
 }

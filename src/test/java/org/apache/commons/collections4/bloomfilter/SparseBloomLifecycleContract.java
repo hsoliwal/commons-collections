@@ -32,7 +32,9 @@ public final class SparseBloomLifecycleContract {
 
     private static void check(final boolean condition, final String message) {
         checks++;
-        if (!condition) { throw new AssertionError(message + " at " + checks); }
+        if (!condition) {
+            throw new AssertionError(message + " at " + checks);
+        }
     }
 
     private static void equal(final Object actual, final Object expected) {
@@ -49,7 +51,9 @@ public final class SparseBloomLifecycleContract {
     private static int visit(final int slot, final long lower, final long upper,
             final int[] keys, final int[] left, final int[] right, final byte[] heights,
             final boolean[] seen) {
-        if (slot == -1) { return -1; }
+        if (slot == -1) {
+            return -1;
+        }
         check(slot >= 0 && slot < seen.length && !seen[slot], "invalid/cyclic child");
         seen[slot] = true;
         check(keys[slot] > lower && keys[slot] < upper, "unordered child");
@@ -65,12 +69,16 @@ public final class SparseBloomLifecycleContract {
         final int[] result = filter.asIndexArray();
         equal(result.length, model.size());
         int index = 0;
-        for (final int expected : model) { equal(result[index++], expected); }
+        for (final int expected : model) {
+            equal(result[index++], expected);
+        }
         equal(filter.cardinality(), model.size());
         equal(filter.isEmpty(), model.isEmpty());
         final int[] second = filter.asIndexArray();
         check(result != second, "export aliases another result");
-        if (result.length != 0) { result[0] ^= 1; }
+        if (result.length != 0) {
+            result[0] ^= 1;
+        }
         check(Arrays.equals(second, filter.asIndexArray()), "export aliases owner");
         final Object store = field(filter, "indices");
         final int[] keys = (int[]) field(store, "keys");
@@ -81,7 +89,9 @@ public final class SparseBloomLifecycleContract {
         final boolean[] seen = new boolean[model.size()];
         visit((Integer) field(store, "root"), Long.MIN_VALUE, Long.MAX_VALUE,
                 keys, left, right, heights, seen);
-        for (final boolean present : seen) { check(present, "orphaned slot"); }
+        for (final boolean present : seen) {
+            check(present, "orphaned slot");
+        }
         int slot = (Integer) field(store, "first");
         int last = -1;
         for (final int expected : model) {
@@ -102,13 +112,17 @@ public final class SparseBloomLifecycleContract {
 
     private static SparseBloomFilter owner(final int size) {
         final SparseBloomFilter result = new SparseBloomFilter(Shape.fromKM(1, 65536));
-        for (int i = 0; i < size; i++) { result.merge(IndexExtractor.fromIndexArray(i * 2)); }
+        for (int i = 0; i < size; i++) {
+            result.merge(IndexExtractor.fromIndexArray(i * 2));
+        }
         return result;
     }
 
     private static String result(final Runnable action) {
-        try { action.run(); return "OK"; }
-        catch (final RuntimeException exception) {
+        try {
+            action.run();
+            return "OK";
+        } catch (final RuntimeException exception) {
             return exception.getClass().getName() + ":" + exception.getMessage();
         }
     }
@@ -119,10 +133,16 @@ public final class SparseBloomLifecycleContract {
             final SparseBloomFilter filter = owner(0);
             final TreeSet<Integer> model = new TreeSet<>();
             for (int step = 0; step < 2400; step++) {
-                if (step % 211 == 0) { filter.clear(); model.clear(); }
+                if (step % 211 == 0) {
+                    filter.clear();
+                    model.clear();
+                }
                 final int count = random.nextInt(15);
                 final int[] input = new int[count];
-                for (int i = 0; i < count; i++) { input[i] = random.nextInt(1024); model.add(input[i]); }
+                for (int i = 0; i < count; i++) {
+                    input[i] = random.nextInt(1024);
+                    model.add(input[i]);
+                }
                 equal(filter.merge(IndexExtractor.fromIndexArray(input)), true);
                 if ((step & 15) == 0) {
                     state(filter, model);
@@ -155,7 +175,9 @@ public final class SparseBloomLifecycleContract {
                         oracle.add(key);
                     }
                     boolean expected = true;
-                    for (final int key : oracle) { expected &= key % 2 == 0 && key / 2 < size; }
+                    for (final int key : oracle) {
+                        expected &= key % 2 == 0 && key / 2 < size;
+                    }
                     final IndexExtractor proxy = consumer -> peer.processIndices(consumer);
                     equal(target.contains((IndexExtractor) peer), expected);
                     equal(target.contains(proxy), expected);
@@ -171,7 +193,9 @@ public final class SparseBloomLifecycleContract {
                 {3, -17, 65536, 4}, {7, 7, 7}, {0, 65535}}) {
             final SparseBloomFilter filter = owner(0);
             final TreeSet<Integer> model = new TreeSet<>();
-            for (final int value : values) { model.add(value); }
+            for (final int value : values) {
+                model.add(value);
+            }
             final String observed = result(() -> filter.merge(IndexExtractor.fromIndexArray(values)));
             final String expected = model.last() >= 65536
                     ? "java.lang.IllegalArgumentException:Value in list " + model.last() + " is greater than maximum value (65535)"
@@ -211,12 +235,19 @@ public final class SparseBloomLifecycleContract {
             return consumer.test(3);
         }), true);
         equal(calls[0], 1);
-        check(result(() -> target.contains((IndexExtractor) consumer -> { throw sentinel; }))
+        check(result(() -> target.contains((IndexExtractor) consumer -> {
+            throw sentinel;
+        }))
                 .equals("java.lang.IllegalStateException:producer sentinel"), "producer failure");
         try {
-            target.merge((IndexExtractor) consumer -> { consumer.test(9); throw sentinel; });
+            target.merge((IndexExtractor) consumer -> {
+                consumer.test(9);
+                throw sentinel;
+            });
             throw new AssertionError("missing producer failure");
-        } catch (final RuntimeException failure) { check(failure == sentinel, "exception identity"); }
+        } catch (final RuntimeException failure) {
+            check(failure == sentinel, "exception identity");
+        }
         equal(target.contains(IndexExtractor.fromIndexArray(9)), true);
         equal(target.contains((IndexExtractor) consumer -> false), false);
         equal(target.merge((IndexExtractor) consumer -> false), true);
@@ -234,5 +265,7 @@ public final class SparseBloomLifecycleContract {
         System.out.println("SPARSE_LIFECYCLE_PASS checks=" + checks + " digest=" + Long.toHexString(digest));
     }
 
-    public static void main(final String[] args) throws ReflectiveOperationException { verify(); }
+    public static void main(final String[] args) throws ReflectiveOperationException {
+        verify();
+    }
 }

@@ -331,13 +331,17 @@ class ArrayIteratorCompatibilityTest {
         final ArrayListIterator<Object> iterator = new ArrayListIterator<>(data);
         iterator.forEachRemaining(value -> { });
         assertEquals(2, iterator.nextIndex());
-        iterator.forEachRemaining(value -> { throw new AssertionError("exhausted iterator"); });
+        iterator.forEachRemaining(value -> {
+            throw new AssertionError("exhausted iterator");
+        });
         iterator.set("changed");
         assertEquals("changed", data[1]);
         iterator.reset();
         assertThrows(IllegalStateException.class, () -> iterator.set("invalid"));
         final ArrayListIterator<Object> empty = new ArrayListIterator<>(data, 1, 1);
-        empty.forEachRemaining(value -> { throw new AssertionError("empty slice"); });
+        empty.forEachRemaining(value -> {
+            throw new AssertionError("empty slice");
+        });
         assertThrows(IllegalStateException.class, () -> empty.set("invalid"));
     }
 

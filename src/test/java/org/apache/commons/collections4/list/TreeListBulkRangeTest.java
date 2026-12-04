@@ -11,9 +11,8 @@
  */
 package org.apache.commons.collections4.list;
 
-import org.junit.jupiter.api.Test;
-
 import org.apache.commons.collections4.CollectionBulkRangeIntegrationContract;
+import org.junit.jupiter.api.Test;
 
 /** Fork-native entry points for the executable range and integration contracts. */
 class TreeListBulkRangeTest {

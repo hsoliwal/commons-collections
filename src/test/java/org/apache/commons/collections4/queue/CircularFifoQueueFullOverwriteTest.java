@@ -29,6 +29,7 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.NoSuchElementException;
 import java.util.Random;
+
 import org.junit.jupiter.api.Test;
 
 /** Real fork-native differential test of the exact-class full-ring fast path. */
@@ -60,7 +61,7 @@ public final class CircularFifoQueueFullOverwriteTest {
 
     private static Field field(String name) {
         try {
-            Field result = CircularFifoQueue.class.getDeclaredField(name);
+            final Field result = CircularFifoQueue.class.getDeclaredField(name);
             result.setAccessible(true);
             return result;
         } catch (ReflectiveOperationException failure) {
@@ -87,7 +88,9 @@ public final class CircularFifoQueueFullOverwriteTest {
         }
 
         int size() {
-            if (start == end) return full ? elements.length : 0;
+            if (start == end) {
+                return full ? elements.length : 0;
+            }
             return end < start ? elements.length - start + end : end - start;
         }
 
@@ -99,12 +102,16 @@ public final class CircularFifoQueueFullOverwriteTest {
             }
             elements[end] = value;
             end = (end + 1) % elements.length;
-            if (end == start) full = true;
+            if (end == start) {
+                full = true;
+            }
         }
 
         Value poll() {
-            if (size() == 0) return null;
-            Value result = (Value) elements[start];
+            if (size() == 0) {
+                return null;
+            }
+            final Value result = (Value) elements[start];
             elements[start] = null;
             start = (start + 1) % elements.length;
             full = false;
@@ -130,7 +137,7 @@ public final class CircularFifoQueueFullOverwriteTest {
         check(END.getInt(queue) == physical.end, "physical end");
         check(FULL.getBoolean(queue) == physical.full, "physical full");
         check(queue.peek() == order.peekFirst(), "peek identity");
-        Value[] contents = queue.toArray(new Value[0]);
+        final Value[] contents = queue.toArray(new Value[0]);
         int i = 0;
         for (Value value : queue) {
             check(value == contents[i++], "iterator identity");
@@ -140,12 +147,12 @@ public final class CircularFifoQueueFullOverwriteTest {
 
     @Test
     void exactOwnedFullRingPreservesEverySlotAndIdentity() throws Exception {
-        Random random = new Random(0x4d335f1fL);
+        final Random random = new Random(0x4d335f1fL);
         int transitions = 0;
         for (int capacity : new int[] {1, 2, 3, 5, 7, 8, 16, 31, 32, 33, 64, 127}) {
-            CircularFifoQueue<Value> queue = new CircularFifoQueue<>(capacity);
-            ArrayDeque<Value> order = new ArrayDeque<>();
-            Geometry model = new Geometry(capacity);
+            final CircularFifoQueue<Value> queue = new CircularFifoQueue<>(capacity);
+            final ArrayDeque<Value> order = new ArrayDeque<>();
+            final Geometry model = new Geometry(capacity);
             for (int i = 0; i < 7000; i++) {
                 switch (random.nextInt(9)) {
                     case 0:
@@ -154,16 +161,18 @@ public final class CircularFifoQueueFullOverwriteTest {
                     case 3:
                     case 4:
                     case 5: {
-                        Value value = new Value(i + capacity * 10000);
+                        final Value value = new Value(i + capacity * 10000);
                         check(queue.add(value), "add accepted");
-                        if (order.size() == capacity) order.removeFirst();
+                        if (order.size() == capacity) {
+                            order.removeFirst();
+                        }
                         order.addLast(value);
                         model.add(value);
                         break;
                     }
                     case 6: {
-                        Value observed = queue.poll();
-                        Value expected = order.pollFirst();
+                        final Value observed = queue.poll();
+                        final Value expected = order.pollFirst();
                         check(observed == expected, "poll identity");
                         check(model.poll() == expected, "model poll identity");
                         break;
@@ -174,10 +183,12 @@ public final class CircularFifoQueueFullOverwriteTest {
                         model.clear();
                         break;
                     case 8: {
-                        Value value = new Value(-i);
+                        final Value value = new Value(-i);
                         if (random.nextBoolean()) {
                             check(queue.offer(value), "offer accepted");
-                            if (order.size() == capacity) order.removeFirst();
+                            if (order.size() == capacity) {
+                                order.removeFirst();
+                            }
                             order.addLast(value);
                             model.add(value);
                         } else if (order.isEmpty()) {
@@ -192,7 +203,7 @@ public final class CircularFifoQueueFullOverwriteTest {
                         throw new AssertionError();
                 }
                 if (i % 97 == 0) {
-                    Object[] snapshot = queue.toArray();
+                    final Object[] snapshot = queue.toArray();
                     assertThrows(NullPointerException.class, () -> queue.add(null));
                     check(Arrays.equals(snapshot, queue.toArray()), "null preflight");
                 }
@@ -225,11 +236,11 @@ public final class CircularFifoQueueFullOverwriteTest {
 
     @Test
     void subclassRetainsVirtualFullAndRemovalHooks() {
-        HookedQueue queue = new HookedQueue(3);
+        final HookedQueue queue = new HookedQueue(3);
         queue.add(new Value(1));
         queue.add(new Value(2));
         queue.add(new Value(3));
-        int oldChecks = queue.checks;
+        final int oldChecks = queue.checks;
         queue.add(new Value(4));
         check(queue.checks == oldChecks + 1, "subclass isAtFullCapacity hook");
         check(queue.removed == 1, "subclass remove hook");
@@ -242,31 +253,33 @@ public final class CircularFifoQueueFullOverwriteTest {
     @Test
     void fullRingSerializationAndDeserialization() throws Exception {
         for (int capacity : new int[]{1, 2, 3, 32}) {
-            CircularFifoQueue<Value> queue = new CircularFifoQueue<>(capacity);
-            for (int i = 0; i < capacity * 6 + 1; i++) queue.add(new Value(i));
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            final CircularFifoQueue<Value> queue = new CircularFifoQueue<>(capacity);
+            for (int i = 0; i < capacity * 6 + 1; i++) {
+                queue.add(new Value(i));
+            }
+            final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
                 out.writeObject(queue);
             }
-            Object copy;
+            final Object copy;
             try (ObjectInputStream in = new ObjectInputStream(
                     new ByteArrayInputStream(bytes.toByteArray()))) {
                 copy = in.readObject();
             }
             check(copy.getClass() == CircularFifoQueue.class, "serial class");
             @SuppressWarnings("unchecked")
-            CircularFifoQueue<Value> restored = (CircularFifoQueue<Value>) copy;
+            final CircularFifoQueue<Value> restored = (CircularFifoQueue<Value>) copy;
             check(Arrays.equals(queue.toArray(), restored.toArray()), "serialized FIFO values");
-            Value extra = new Value(12345);
+            final Value extra = new Value(12345);
             restored.add(extra);
-            Value expectedOldest = capacity == 1 ? extra : queue.get(1);
+            final Value expectedOldest = capacity == 1 ? extra : queue.get(1);
             check(restored.peek().equals(expectedOldest), "post-read full overwrite");
             check(restored.get(restored.size() - 1) == extra, "post-read append identity");
         }
     }
 
     public static void main(String[] args) throws Exception {
-        CircularFifoQueueFullOverwriteTest test = new CircularFifoQueueFullOverwriteTest();
+        final CircularFifoQueueFullOverwriteTest test = new CircularFifoQueueFullOverwriteTest();
         test.exactOwnedFullRingPreservesEverySlotAndIdentity();
         test.subclassRetainsVirtualFullAndRemovalHooks();
         test.fullRingSerializationAndDeserialization();

@@ -32,7 +32,9 @@ public final class IteratorChainOwnedTraversalContract {
 
     private static void require(final boolean good, final String label) {
         checks++;
-        if (!good) throw new AssertionError(label + " check=" + checks);
+        if (!good) {
+            throw new AssertionError(label + " check=" + checks);
+        }
     }
 
     private static void record(final Object value) {
@@ -99,9 +101,13 @@ public final class IteratorChainOwnedTraversalContract {
         private boolean removed;
         private int reads;
         private RuntimeException exception = new IllegalStateException("retry failure");
-        @Override public boolean hasNext() { return reads == 0; }
+        @Override public boolean hasNext() {
+            return reads == 0;
+        }
         @Override public Integer next() {
-            if (reads++ != 0) throw new NoSuchElementException();
+            if (reads++ != 0) {
+                throw new NoSuchElementException();
+            }
             return 19;
         }
         @Override public void remove() {
@@ -136,9 +142,13 @@ public final class IteratorChainOwnedTraversalContract {
             final IteratorChain<Integer>[] holder = new IteratorChain[1];
             final Iterator<Integer> leaf = new Iterator<Integer>() {
                 private int index;
-                @Override public boolean hasNext() { return index < 2; }
+                @Override public boolean hasNext() {
+                    return index < 2;
+                }
                 @Override public Integer next() {
-                    if (!hasNext()) throw new NoSuchElementException();
+                    if (!hasNext()) {
+                        throw new NoSuchElementException();
+                    }
                     return ++index;
                 }
                 @Override public void remove() {
@@ -146,7 +156,9 @@ public final class IteratorChainOwnedTraversalContract {
                 }
             };
             IteratorChain<Integer> parent = new IteratorChain<>(leaf);
-            for (int n = 0; n < depth; n++) parent = new IteratorChain<>(parent);
+            for (int n = 0; n < depth; n++) {
+                parent = new IteratorChain<>(parent);
+            }
             holder[0] = parent;
             require(parent.next() == 1, "reentrant first");
             parent.remove();

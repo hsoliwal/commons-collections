@@ -1,0 +1,173 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
+ * Copyright 2026 Hitesh Soliwal and Contributors to the Synexia Project.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package org.apache.commons.collections4.queue;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * Pins the payload guard of the {@link CircularFifoQueue} membership compaction on boundary inputs.
+ *
+ * <p>{@code removeAll}/{@code retainAll} with an exact {@code HashSet} compact the ring in place only
+ * when the queue holds at least 256 elements and every element is an exact {@code Integer},
+ * {@code Long} or {@code String}; {@code value == null || value.getClass() != Integer.class &&
+ * value.getClass() != Long.class && value.getClass() != String.class} hands the call to the
+ * inherited iterator path. Both paths must produce the same survivors, return value and ring
+ * state, so each case is compared with an {@link ArrayList} oracle and then driven further.</p>
+ */
+class CircularFifoQueueMembershipPayloadGuardTest {
+
+    /** Admitted payload kinds plus non-admitted ones that must select the inherited path. */
+    private static final String[] PAYLOADS = {"Integer", "Long", "String", "Short", "Double", "Character"};
+
+    private static Object payload(final String kind, final int i) {
+        switch (kind) {
+            case "Integer":
+                return Integer.valueOf(i % 97);
+            case "Long":
+                return Long.valueOf(i % 89);
+            case "String":
+                return "s" + i % 83;
+            case "Short":
+                return Short.valueOf((short) (i % 79));
+            case "Double":
+                return Double.valueOf(i % 73);
+            default:
+                return Character.valueOf((char) ('a' + i % 26));
+        }
+    }
+
+    private static HashSet<Object> membership() {
+        final HashSet<Object> members = new HashSet<>();
+        for (int i = 0; i < 40; i++) {
+            members.add(Integer.valueOf(i));
+            members.add(Long.valueOf(i));
+            members.add("s" + i);
+        }
+        members.add(Short.valueOf((short) 3));
+        members.add(Double.valueOf(5));
+        members.add(Character.valueOf('c'));
+        return members;
+    }
+
+    private static List<Object> content(final int count, final String odd, final int oddAt) {
+        final List<Object> values = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            values.add(payload(PAYLOADS[i % 3], i));
+        }
+        if (oddAt >= 0) {
+            values.set(oddAt, payload(odd, oddAt));
+        }
+        return values;
+    }
+
+    /**
+     * Builds a queue holding {@code content} whose ring does not start at slot 0: either 37 slots
+     * were consumed first ({@code overflow == false}), or 37 elements were evicted by overflow.
+     */
+    private static CircularFifoQueue<Object> queue(final int capacity, final List<Object> content,
+            final boolean overflow) {
+        final CircularFifoQueue<Object> queue = new CircularFifoQueue<>(capacity);
+        for (int i = 0; i < 37; i++) {
+            queue.add("evicted" + i);
+            if (!overflow) {
+                queue.remove();
+            }
+        }
+        for (final Object value : content) {
+            queue.add(value);
+        }
+        return queue;
+    }
+
+    private static void assertSameRing(final CircularFifoQueue<Object> queue, final List<Object> expected,
+            final int capacity, final String label) {
+        assertEquals(expected, new ArrayList<>(queue), label);
+        assertEquals(expected.size(), queue.size(), label);
+        assertEquals(expected.size() == capacity, queue.isAtFullCapacity(), label);
+        for (int i = 0; i < expected.size(); i++) {
+            assertEquals(expected.get(i), queue.get(i), label + " get(" + i + ")");
+        }
+        // Overflow afterwards: eviction order proves the start/end coordinates are intact.
+        final ArrayDeque<Object> model = new ArrayDeque<>(expected);
+        for (int i = 0; i < capacity + 5; i++) {
+            final Object value = "tail" + i;
+            queue.add(value);
+            if (model.size() == capacity) {
+                model.removeFirst();
+            }
+            model.addLast(value);
+        }
+        assertEquals(new ArrayList<>(model), new ArrayList<>(queue), label + " after overflow");
+    }
+
+    @Test
+    void membershipFilterMatchesTheOracleOnBothSidesOfThePayloadGuard() {
+        final HashSet<Object> members = membership();
+        for (final int capacity : new int[] {255, 256, 300, 512}) {
+            for (final int count : new int[] {255, 256, 257, capacity}) {
+                if (count > capacity) {
+                    continue;
+                }
+                for (final String odd : PAYLOADS) {
+                    for (final int oddAt : new int[] {-1, 0, count / 2, count - 1}) {
+                        for (final boolean overflow : new boolean[] {false, true}) {
+                            if (overflow && count != capacity) {
+                                continue;
+                            }
+                            for (final boolean retain : new boolean[] {false, true}) {
+                                final String label = "capacity=" + capacity + " count=" + count + " odd=" + odd
+                                        + "@" + oddAt + " overflow=" + overflow + " retain=" + retain;
+                                final List<Object> expected = content(count, odd, oddAt);
+                                final CircularFifoQueue<Object> queue = queue(capacity, expected, overflow);
+                                assertEquals(expected, new ArrayList<>(queue), label + " setup");
+                                final boolean expectedChange = retain ? expected.retainAll(members)
+                                        : expected.removeAll(members);
+                                final boolean actualChange = retain ? queue.retainAll(members) : queue.removeAll(members);
+                                assertEquals(expectedChange, actualChange, label);
+                                assertSameRing(queue, expected, capacity, label);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void membershipFilterWithNoMatchesReportsNoChangeAcrossTheCountBoundary() {
+        final HashSet<Object> none = new HashSet<>();
+        none.add("absent");
+        for (final int count : new int[] {255, 256}) {
+            final List<Object> expected = content(count, "Integer", -1);
+            final CircularFifoQueue<Object> queue = queue(count, expected, true);
+            assertFalse(queue.removeAll(none), "count=" + count);
+            assertSameRing(queue, expected, count, "removeAll none count=" + count);
+        }
+    }
+}

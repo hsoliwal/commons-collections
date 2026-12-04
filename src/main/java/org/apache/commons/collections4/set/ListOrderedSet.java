@@ -387,8 +387,8 @@ public class ListOrderedSet<E>
     private boolean canCompactRemoval(final Collection<?> coll) {
         if (getClass() != ListOrderedSet.class || setOrder.getClass() != ArrayList.class
                 || decorated().getClass() != HashSet.class || coll == null
-                || (coll != this && (coll.getClass() != HashSet.class
-                        || size() < 8192 || coll.size() < 1024))) {
+                || coll != this && (coll.getClass() != HashSet.class
+                        || size() < 8192 || coll.size() < 1024)) {
             return false;
         }
         final int count = setOrder.size();

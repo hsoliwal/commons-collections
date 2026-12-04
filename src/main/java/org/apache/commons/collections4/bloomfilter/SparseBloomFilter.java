@@ -228,8 +228,8 @@ public final class SparseBloomFilter implements BloomFilter<SparseBloomFilter> {
             }
             final int expectedModCount = other.modCount;
             // Keep tree insertion for small batches where a full receiver scan costs more.
-            if (other.size < 32 || (size != 0
-                    && (long) other.size * (height(root) + 1) < (long) size + other.size)) {
+            if (other.size < 32 || size != 0
+                    && (long) other.size * (height(root) + 1) < (long) size + other.size) {
                 for (int source = other.first; source != NONE; source = other.next[source]) {
                     add(other.keys[source]);
                     if (other.modCount != expectedModCount) {
@@ -289,7 +289,7 @@ public final class SparseBloomFilter implements BloomFilter<SparseBloomFilter> {
             final int count = other.cardinality();
             final int words = BitMaps.numberOfBitMaps(other.getShape());
             if (count < 32 || (long) words > (long) count * 2L
-                    || (size != 0 && (long) count * (height(root) + 1) < (long) size + count)) {
+                    || size != 0 && (long) count * (height(root) + 1) < (long) size + count) {
                 other.processIndices(value -> {
                     add(value);
                     return true;

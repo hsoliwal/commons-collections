@@ -19,7 +19,6 @@ package org.apache.commons.collections4.bag;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.ConcurrentModificationException;
-import java.util.HashSet;
 
 /** Executable count-based transfer and legacy Bag behavior regression. */
 @SuppressWarnings("deprecation")
@@ -137,7 +136,9 @@ public final class HashBagCountedBulkContract {
 
     private static final class CallbackKey {
         private int calls;
-        @Override public int hashCode() { return ++calls; }
+        @Override public int hashCode() {
+            return ++calls;
+        }
     }
 
     private static final class CallbackBag extends HashBag<String> {

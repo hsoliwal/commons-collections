@@ -16,11 +16,12 @@
  */
 package org.apache.commons.collections4.bloomfilter;
 
-import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 import java.util.Random;
 import java.util.TreeSet;
+
+import com.sun.management.ThreadMXBean;
 
 /** Executable behavioral and optional allocation checks for ordered snapshots. */
 public final class IndexExtractorSortedUniqueRegression {
@@ -119,7 +120,9 @@ public final class IndexExtractorSortedUniqueRegression {
             final long before = counter.getThreadAllocatedBytes(threadId);
             sink = source.uniqueIndices();
             final long delta = counter.getThreadAllocatedBytes(threadId) - before;
-            if (i >= 0) measurements[i] = delta;
+            if (i >= 0) {
+                measurements[i] = delta;
+            }
         }
         Arrays.sort(measurements);
         final long median = measurements[measurements.length / 2];

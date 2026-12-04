@@ -16,6 +16,10 @@
  */
 package org.apache.commons.collections4.list;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.ConcurrentModificationException;
@@ -26,29 +30,33 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 /** Guards the exact-owner direct-slot reverse search and hashing optimizations. */
 class TreeListReverseTraversalTest {
     private static final class Stored {
         private final int key;
-        Stored(final int key) { this.key = key; }
+        Stored(final int key) {
+            this.key = key;
+        }
         @Override public boolean equals(final Object other) {
             return other instanceof Stored && ((Stored) other).key == key;
         }
-        @Override public int hashCode() { return key; }
+        @Override public int hashCode() {
+            return key;
+        }
     }
     private static final class Search {
         private final int key;
         private int calls;
-        Search(final int key) { this.key = key; }
+        Search(final int key) {
+            this.key = key;
+        }
         @Override public boolean equals(final Object other) {
             calls++;
             return other instanceof Stored && ((Stored) other).key == key;
         }
-        @Override public int hashCode() { return key; }
+        @Override public int hashCode() {
+            return key;
+        }
     }
     private static final class Hooked extends TreeList<Object> {
         private int iteratorCalls;
@@ -81,16 +89,22 @@ class TreeListReverseTraversalTest {
     }
     private static final class MutatingEquals {
         private final TreeList<Object> target;
-        MutatingEquals(final TreeList<Object> target) { this.target = target; }
+        MutatingEquals(final TreeList<Object> target) {
+            this.target = target;
+        }
         @Override public boolean equals(final Object other) {
             target.add("injected");
             return false;
         }
-        @Override public int hashCode() { return 1; }
+        @Override public int hashCode() {
+            return 1;
+        }
     }
     private static final class MutatingHash {
         private final TreeList<Object> target;
-        MutatingHash(final TreeList<Object> target) { this.target = target; }
+        MutatingHash(final TreeList<Object> target) {
+            this.target = target;
+        }
         @Override public int hashCode() {
             target.add("injected");
             return 123;

@@ -27,9 +27,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Objects;
 import java.util.Random;
+
 import org.junit.jupiter.api.Test;
 
 /** Differential original-iterator oracle for the dense ring membership and removal fast path. */
@@ -39,15 +39,21 @@ class CircularFifoQueueRingMembershipTest {
     /** Subclass forces the existing AbstractCollection iterator path. */
     private static final class IteratorBaseline<E> extends CircularFifoQueue<E> {
         private static final long serialVersionUID = 1L;
-        private IteratorBaseline(int capacity) { super(capacity); }
+        private IteratorBaseline(int capacity) {
+            super(capacity);
+        }
     }
 
     private static final class ProjectedQueue extends CircularFifoQueue<String> {
         private static final long serialVersionUID = 1L;
         private final ArrayList<String> projection = new ArrayList<>(Arrays.asList("projected"));
         private int iteratorCalls;
-        private ProjectedQueue() { super(4); }
-        @Override public int size() { return projection.size(); }
+        private ProjectedQueue() {
+            super(4);
+        }
+        @Override public int size() {
+            return projection.size();
+        }
         @Override public Iterator<String> iterator() {
             iteratorCalls++;
             return projection.iterator();
@@ -57,13 +63,19 @@ class CircularFifoQueueRingMembershipTest {
     private static final class MutableEquals {
         private final Runnable onEquals;
         private int calls;
-        private MutableEquals(Runnable onEquals) { this.onEquals = onEquals; }
+        private MutableEquals(Runnable onEquals) {
+            this.onEquals = onEquals;
+        }
         @Override public boolean equals(Object other) {
             calls++;
-            if (calls == 1) onEquals.run();
+            if (calls == 1) {
+                onEquals.run();
+            }
             return other instanceof MutableEquals;
         }
-        @Override public int hashCode() { return 7; }
+        @Override public int hashCode() {
+            return 7;
+        }
     }
 
     private static void same(CircularFifoQueue<?> optimized, CircularFifoQueue<?> baseline) {
@@ -73,17 +85,19 @@ class CircularFifoQueueRingMembershipTest {
 
     @Test
     void randomizedWrappedRingsMatchInheritedIteratorMethods() {
-        Object[] values = {"x", "y", "z", 5, 5L, (short) 5, (byte) 5,
+        final Object[] values = {"x", "y", "z", 5, 5L, (short) 5, (byte) 5,
                 '5', true, 5.0, 5.0f, Item.FIRST, Item.SECOND};
-        Random random = new Random(0xC011EC710L);
+        final Random random = new Random(0xC011EC710L);
         for (int capacity : new int[] {1, 2, 3, 4, 7, 16, 33, 128}) {
-            CircularFifoQueue<Object> optimized = new CircularFifoQueue<>(capacity);
-            IteratorBaseline<Object> baseline = new IteratorBaseline<>(capacity);
+            final CircularFifoQueue<Object> optimized = new CircularFifoQueue<>(capacity);
+            final IteratorBaseline<Object> baseline = new IteratorBaseline<>(capacity);
             for (int step = 0; step < 8_000; step++) {
-                Object value = random.nextInt(9) == 0 ? null : values[random.nextInt(values.length)];
+                final Object value = random.nextInt(9) == 0 ? null : values[random.nextInt(values.length)];
                 switch (random.nextInt(6)) {
                     case 0:
-                        if (value != null) assertEquals(baseline.add(value), optimized.add(value));
+                        if (value != null) {
+                            assertEquals(baseline.add(value), optimized.add(value));
+                        }
                         break;
                     case 1:
                         assertEquals(baseline.contains(value), optimized.contains(value));
@@ -92,13 +106,18 @@ class CircularFifoQueueRingMembershipTest {
                         assertEquals(baseline.remove(value), optimized.remove(value));
                         break;
                     case 3:
-                        if (!baseline.isEmpty()) assertEquals(baseline.remove(), optimized.remove());
+                        if (!baseline.isEmpty()) {
+                            assertEquals(baseline.remove(), optimized.remove());
+                        }
                         break;
                     case 4:
                         assertEquals(baseline.peek(), optimized.peek());
                         break;
                     default:
-                        if (step % 47 == 0) { baseline.clear(); optimized.clear(); }
+                        if (step % 47 == 0) {
+                            baseline.clear();
+                            optimized.clear();
+                        }
                         break;
                 }
                 same(optimized, baseline);
@@ -108,8 +127,8 @@ class CircularFifoQueueRingMembershipTest {
 
     @Test
     void duplicateRemovalNullAndFloatingPointEqualityMatch() {
-        CircularFifoQueue<Object> optimized = new CircularFifoQueue<>(4);
-        IteratorBaseline<Object> baseline = new IteratorBaseline<>(4);
+        final CircularFifoQueue<Object> optimized = new CircularFifoQueue<>(4);
+        final IteratorBaseline<Object> baseline = new IteratorBaseline<>(4);
         for (Object item : Arrays.asList("a", "a", Double.NaN, -0.0d, "b", "a")) {
             optimized.add(item); baseline.add(item);
         }
@@ -124,18 +143,18 @@ class CircularFifoQueueRingMembershipTest {
 
     @Test
     void customEqualsRetainsReentrantIteratorSemantics() {
-        CircularFifoQueue<Object> optimized = new CircularFifoQueue<>(6);
-        IteratorBaseline<Object> baseline = new IteratorBaseline<>(6);
-        optimized.add(new MutableEquals(() -> {}));
-        baseline.add(new MutableEquals(() -> {}));
-        MutableEquals a = new MutableEquals(() -> optimized.add("after"));
-        MutableEquals b = new MutableEquals(() -> baseline.add("after"));
+        final CircularFifoQueue<Object> optimized = new CircularFifoQueue<>(6);
+        final IteratorBaseline<Object> baseline = new IteratorBaseline<>(6);
+        optimized.add(new MutableEquals(() -> { }));
+        baseline.add(new MutableEquals(() -> { }));
+        final MutableEquals a = new MutableEquals(() -> optimized.add("after"));
+        final MutableEquals b = new MutableEquals(() -> baseline.add("after"));
         assertEquals(baseline.contains(b), optimized.contains(a));
         assertEquals(b.calls, a.calls);
         same(optimized, baseline);
 
-        MutableEquals c = new MutableEquals(() -> optimized.add("last"));
-        MutableEquals d = new MutableEquals(() -> baseline.add("last"));
+        final MutableEquals c = new MutableEquals(() -> optimized.add("last"));
+        final MutableEquals d = new MutableEquals(() -> baseline.add("last"));
         assertEquals(baseline.remove(d), optimized.remove(c));
         assertEquals(d.calls, c.calls);
         same(optimized, baseline);
@@ -143,7 +162,7 @@ class CircularFifoQueueRingMembershipTest {
 
     @Test
     void subclassesKeepTheirVirtualIteratorAndRemove() {
-        ProjectedQueue projected = new ProjectedQueue();
+        final ProjectedQueue projected = new ProjectedQueue();
         projected.add("physical-only");
         assertTrue(projected.contains("projected"));
         assertEquals(1, projected.iteratorCalls);
@@ -156,17 +175,19 @@ class CircularFifoQueueRingMembershipTest {
 
     @Test
     void unsafeObjectQueriesStillUseEqualsAndPreserveExceptions() {
-        CircularFifoQueue<Object> optimized = new CircularFifoQueue<>(3);
-        IteratorBaseline<Object> baseline = new IteratorBaseline<>(3);
+        final CircularFifoQueue<Object> optimized = new CircularFifoQueue<>(3);
+        final IteratorBaseline<Object> baseline = new IteratorBaseline<>(3);
         optimized.add("x"); baseline.add("x");
         class FailingEquals {
             @Override public boolean equals(Object candidate) {
                 Objects.requireNonNull(candidate);
                 throw new IllegalStateException("same exception");
             }
-            @Override public int hashCode() { return 5; }
+            @Override public int hashCode() {
+                return 5;
+            }
         }
-        FailingEquals query = new FailingEquals();
+        final FailingEquals query = new FailingEquals();
         assertEquals("same exception", assertThrows(IllegalStateException.class,
                 () -> baseline.contains(query)).getMessage());
         assertEquals("same exception", assertThrows(IllegalStateException.class,

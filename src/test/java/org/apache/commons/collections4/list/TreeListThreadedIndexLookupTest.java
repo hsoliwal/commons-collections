@@ -70,20 +70,20 @@ class TreeListThreadedIndexLookupTest {
     @Test
     void callbackOrderAndFirstDuplicateMatchExistingRecursiveLookup() {
         for (int size : new int[] {0, 1, 2, 3, 7, 31, 64, 127, 1023}) {
-            ArrayList<Integer> calls = new ArrayList<>();
-            List<Tracked> reference = new ArrayList<>();
-            TreeList<Tracked> actual = new TreeList<>();
+            final ArrayList<Integer> calls = new ArrayList<>();
+            final List<Tracked> reference = new ArrayList<>();
+            final TreeList<Tracked> actual = new TreeList<>();
             for (int index = 0; index < size; index++) {
-                Tracked value = index % 29 == 0
+                final Tracked value = index % 29 == 0
                         ? null : new Tracked(index % 11, index, calls);
                 reference.add(value);
                 actual.add(value);
             }
             for (int query = -1; query < 13; query++) {
-                Tracked candidate = query == -1 ? null : new Tracked(query, -1, calls);
+                final Tracked candidate = query == -1 ? null : new Tracked(query, -1, calls);
                 calls.clear();
-                int expected = firstStoredEqual(reference, candidate);
-                List<Integer> expectedTrace = new ArrayList<>(calls);
+                final int expected = firstStoredEqual(reference, candidate);
+                final List<Integer> expectedTrace = new ArrayList<>(calls);
                 calls.clear();
                 assertEquals(expected, actual.indexOf(candidate),
                         "size=" + size + " query=" + query);
@@ -95,40 +95,35 @@ class TreeListThreadedIndexLookupTest {
 
     @Test
     void randomizedSlotReuseAndIndexedMutationMatchArrayList() {
-        Random random = new Random(0x4d33545245454cL);
+        final Random random = new Random(0x4d33545245454cL);
         for (int seed = 0; seed < 12; seed++) {
-            TreeList<Integer> actual = new TreeList<>();
-            List<Integer> expected = new ArrayList<>();
+            final TreeList<Integer> actual = new TreeList<>();
+            final List<Integer> expected = new ArrayList<>();
             for (int step = 0; step < 3500; step++) {
-                Integer value = random.nextInt(17) == 0
+                final Integer value = random.nextInt(17) == 0
                         ? null : random.nextInt(73) - 36;
-                int operation = random.nextInt(9);
+                final int operation = random.nextInt(9);
                 if ((operation < 4 || expected.isEmpty()) && expected.size() < 256) {
-                    int index = random.nextInt(expected.size() + 1);
+                    final int index = random.nextInt(expected.size() + 1);
                     actual.add(index, value);
                     expected.add(index, value);
-                }
-                else if (operation == 4 && !expected.isEmpty()) {
-                    int index = random.nextInt(expected.size());
+                } else if (operation == 4 && !expected.isEmpty()) {
+                    final int index = random.nextInt(expected.size());
                     assertEquals(expected.remove(index), actual.remove(index));
-                }
-                else if (operation == 5 && !expected.isEmpty()) {
-                    int index = random.nextInt(expected.size());
+                } else if (operation == 5 && !expected.isEmpty()) {
+                    final int index = random.nextInt(expected.size());
                     assertEquals(expected.set(index, value), actual.set(index, value));
-                }
-                else if (operation == 6 && (step & 127) == 0) {
+                } else if (operation == 6 && (step & 127) == 0) {
                     actual.clear();
                     expected.clear();
-                }
-                else if (operation == 7 && !expected.isEmpty()) {
-                    ListIterator<Integer> old = expected.listIterator();
-                    ListIterator<Integer> candidate = actual.listIterator();
+                } else if (operation == 7 && !expected.isEmpty()) {
+                    final ListIterator<Integer> old = expected.listIterator();
+                    final ListIterator<Integer> candidate = actual.listIterator();
                     assertEquals(old.next(), candidate.next());
                     old.remove();
                     candidate.remove();
-                }
-                else if (operation == 8 && expected.size() < 253) {
-                    List<Integer> appended = Arrays.asList(value, value, null);
+                } else if (operation == 8 && expected.size() < 253) {
+                    final List<Integer> appended = Arrays.asList(value, value, null);
                     assertTrue(actual.addAll(appended));
                     expected.addAll(appended);
                 }
@@ -154,7 +149,7 @@ class TreeListThreadedIndexLookupTest {
                 final int operation = random.nextInt(7);
                 final Integer value = random.nextInt(11) == 0
                         ? null : Integer.valueOf(random.nextInt(211) - 105);
-                if (reference.isEmpty() || (operation < 3 && reference.size() < 384)) {
+                if (reference.isEmpty() || operation < 3 && reference.size() < 384) {
                     final int at = random.nextInt(reference.size() + 1);
                     reference.add(at, value);
                     actual.add(at, value);
@@ -208,7 +203,7 @@ class TreeListThreadedIndexLookupTest {
 
     @Test
     void missingElementsAndSubclassesRetainNullAndBoundaries() {
-        TreeList<Integer> actual = new TreeList<>();
+        final TreeList<Integer> actual = new TreeList<>();
         assertEquals(-1, actual.indexOf(null));
         for (int index = 0; index < 8192; index++) {
             actual.add(index % 113);
@@ -217,7 +212,7 @@ class TreeListThreadedIndexLookupTest {
         assertEquals(-1, actual.indexOf(998877));
         actual.add(0, null);
         assertEquals(0, actual.indexOf(null));
-        TreeList<Integer> derived = new TreeList<Integer>() { };
+        final TreeList<Integer> derived = new TreeList<Integer>() { };
         derived.addAll(actual);
         assertEquals(actual.indexOf(112), derived.indexOf(112));
         assertEquals(actual.indexOf(998877), derived.indexOf(998877));
@@ -231,8 +226,8 @@ class TreeListThreadedIndexLookupTest {
                 throw new IllegalStateException("stored equals failed");
             }
         }
-        TreeList<Object> actual = new TreeList<>();
-        Object first = new Object();
+        final TreeList<Object> actual = new TreeList<>();
+        final Object first = new Object();
         actual.add(first);
         actual.add(new ThrowsOnEquals());
         actual.add(new Object());
