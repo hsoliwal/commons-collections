@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.TreeSet;
@@ -34,16 +35,50 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /**
- * Pins the receiver/argument guard of {@link ListOrderedSet#removeAll(Collection)} on boundary inputs.
+ * Checks the receiver/argument guard of {@link ListOrderedSet#removeAll(Collection)} on boundary inputs.
  *
  * <p>The single-pass compaction is refused when
  * {@code coll != this && (coll.getClass() != HashSet.class || size() < 8192 || coll.size() < 1024)}
- * (among other receiver checks); a removal of the set from itself always qualifies. Both the
- * compacting path and the inherited one-by-one path must remove the same elements, keep the
- * survivors' order, keep the decorated set and the order list consistent, and report the same
- * result as an independent {@link LinkedHashSet} oracle.</p>
+ * (among other receiver checks); a removal of the set from itself always qualifies. A refused
+ * argument is iterated once and each element is removed through {@code remove(Object)}.</p>
+ *
+ * <p>Every case is a differential test against an independent {@link LinkedHashSet} oracle: same
+ * elements removed, survivors in their order, the decorated set and the order list consistent, same
+ * result. Two cases also observe the path taken:</p>
+ * <ul>
+ * <li>a {@code HashSet} subclass argument that counts its calls must be iterated once and never
+ * queried with {@code contains}, which the compaction does for every element of the receiver, even
+ * at sizes where only its class refuses it;</li>
+ * <li>removing the set from itself must clear it; the inherited path would iterate the set while
+ * removing from it and fail with a {@code ConcurrentModificationException}.</li>
+ * </ul>
+ * <p>For an exact {@code HashSet} below the size thresholds both paths run no user code and leave the
+ * same state, so that side of the guard is covered by the differential comparison only.</p>
  */
 class ListOrderedSetCompactRemovalGuardTest {
+
+    /** A {@code HashSet} subclass argument that records how {@code removeAll} reads it. */
+    private static final class CountingHashSet extends HashSet<Integer> {
+        private static final long serialVersionUID = 1L;
+        private int iterators;
+        private int queries;
+
+        CountingHashSet(final Collection<Integer> values) {
+            super(values);
+        }
+
+        @Override
+        public boolean contains(final Object value) {
+            queries++;
+            return super.contains(value);
+        }
+
+        @Override
+        public Iterator<Integer> iterator() {
+            iterators++;
+            return super.iterator();
+        }
+    }
 
     private static ListOrderedSet<Integer> orderedSet(final int size) {
         final ListOrderedSet<Integer> set = new ListOrderedSet<>();
@@ -101,6 +136,24 @@ class ListOrderedSetCompactRemovalGuardTest {
                     assertEquals(oracle.removeAll(coll), set.removeAll(coll), label);
                     assertConsistent(set, new ArrayList<>(oracle), label);
                 }
+            }
+        }
+    }
+
+    @Test
+    void hashSetSubclassArgumentIsIteratedOnceAndNeverQueried() {
+        for (final int size : new int[] {8191, 8192, 8193}) {
+            for (final int count : new int[] {1023, 1024, 1025}) {
+                final String label = "size=" + size + " count=" + count;
+                final ListOrderedSet<Integer> set = orderedSet(size);
+                final LinkedHashSet<Integer> oracle = new LinkedHashSet<>(set.asList());
+                final List<Integer> picked = selection(set.asList(), count);
+                final CountingHashSet coll = new CountingHashSet(picked);
+                assertTrue(oracle.removeAll(picked), label);
+                assertTrue(set.removeAll(coll), label);
+                assertEquals(1, coll.iterators, label + " iterator calls");
+                assertEquals(0, coll.queries, label + " contains calls");
+                assertConsistent(set, new ArrayList<>(oracle), label);
             }
         }
     }
