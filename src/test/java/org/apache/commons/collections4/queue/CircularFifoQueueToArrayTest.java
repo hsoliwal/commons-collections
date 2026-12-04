@@ -28,6 +28,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.Serializable;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -36,6 +37,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import java.util.function.IntFunction;
 
 import org.junit.jupiter.api.Test;
@@ -83,6 +85,15 @@ class CircularFifoQueueToArrayTest {
         }
     }
 
+    /** Serializes as null: readObject is the only way to put a null element in the queue. */
+    private static final class SerializedNull implements Serializable {
+        private static final long serialVersionUID = 1L;
+
+        private Object writeReplace() {
+            return null;
+        }
+    }
+
     private static final class TypedOverrideQueue extends CircularFifoQueue<String> {
         private static final long serialVersionUID = 1L;
         private int typedCalls;
@@ -97,6 +108,7 @@ class CircularFifoQueueToArrayTest {
     private static void assertExports(final CircularFifoQueue<Integer> queue,
             final List<Integer> expected) {
         assertArrayEquals(expected.toArray(), queue.toArray());
+        assertEquals(Object[].class, queue.toArray().getClass());
         assertArrayEquals(expected.toArray(new Integer[0]), queue.toArray(new Integer[0]));
         final Integer[] exact = new Integer[expected.size()];
         assertSame(exact, queue.toArray(exact));
@@ -139,6 +151,50 @@ class CircularFifoQueueToArrayTest {
             throw new AssertionError("Unexpected checked exception from Collection.toArray", cause);
         } catch (final ReflectiveOperationException failure) {
             throw new AssertionError("Java 11+ array generator API unavailable", failure);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <E> CircularFifoQueue<E> roundTrip(final CircularFifoQueue<E> queue) throws Exception {
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+            out.writeObject(queue);
+        }
+        try (ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            return (CircularFifoQueue<E>) in.readObject();
+        }
+    }
+
+    /**
+     * Round-trips full queues of capacity 1 to 5 holding a null-serializing element at every position,
+     * after every rotation of the source ring, and checks every state of each restored queue against a
+     * list model while further adds evict its head.
+     */
+    private static void forEachDeserializedNullState(final BiConsumer<CircularFifoQueue<Object>, List<Object>> check)
+            throws Exception {
+        for (int capacity = 1; capacity <= 5; capacity++) {
+            for (int rotations = 0; rotations < capacity; rotations++) {
+                for (int position = 0; position < capacity; position++) {
+                    final Object[] values = new Object[capacity];
+                    for (int i = 0; i < capacity; i++) {
+                        values[i] = "v" + i;
+                    }
+                    values[position] = new SerializedNull();
+                    // The rotations put the null on either side of the source ring's wrap point.
+                    final CircularFifoQueue<Object> restored = roundTrip(objectQueue(capacity, rotations, values));
+                    final List<Object> expected = new ArrayList<>(Arrays.asList(values));
+                    expected.set(position, null);
+                    // The restored ring starts at slot 0; each add evicts the head, so the export spans the wrap.
+                    for (int added = 0; added <= capacity; added++) {
+                        if (added > 0) {
+                            restored.add("n" + added);
+                            expected.remove(0);
+                            expected.add("n" + added);
+                        }
+                        check.accept(restored, expected);
+                    }
+                }
+            }
         }
     }
 
@@ -198,6 +254,40 @@ class CircularFifoQueueToArrayTest {
         assertThrows(ArrayStoreException.class, () -> queue.toArray(target));
         assertArrayEquals(new String[] {"untouched"}, target);
         assertArrayEquals(new Object[] {"a", "b", 17, "d"}, queue.toArray());
+    }
+
+    @Test
+    void testDeserializedNullElementInCallerArrays() throws Exception {
+        forEachDeserializedNullState((queue, expected) -> {
+            final int size = expected.size();
+            final Object[] exact = new Object[size];
+            Arrays.fill(exact, "stale");
+            assertSame(exact, queue.toArray(exact));
+            assertArrayEquals(expected.toArray(), exact);
+            final String[] larger = new String[size + 2];
+            Arrays.fill(larger, "untouched");
+            assertSame(larger, queue.toArray(larger));
+            assertArrayEquals(expected.toArray(), Arrays.copyOf(larger, size));
+            assertNull(larger[size]);
+            assertEquals("untouched", larger[size + 1]);
+            final String[] typed = queue.toArray(new String[0]);
+            assertEquals(String[].class, typed.getClass());
+            assertArrayEquals(expected.toArray(), typed);
+        });
+    }
+
+    @Test
+    void testDeserializedNullElementIsExported() throws Exception {
+        final CircularFifoQueue<Object> single = new CircularFifoQueue<>(1);
+        single.add(new SerializedNull());
+        final CircularFifoQueue<Object> restored = roundTrip(single);
+        assertArrayEquals(new Object[] {null}, restored.toArray());
+        assertArrayEquals(new Object[] {null}, restored.toArray(new Object[0]));
+        forEachDeserializedNullState((queue, expected) -> {
+            assertArrayEquals(expected.toArray(), queue.toArray());
+            assertArrayEquals(expected.toArray(), queue.toArray(new Object[0]));
+            assertEquals(Object[].class, queue.toArray().getClass());
+        });
     }
 
     @Test
