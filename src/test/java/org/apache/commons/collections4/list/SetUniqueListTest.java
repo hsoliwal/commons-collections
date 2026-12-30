@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InvalidObjectException;
+import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -311,6 +312,65 @@ public class SetUniqueListTest<E> extends AbstractListTest<E> {
         assertEquals(Integer.valueOf(2), lset.get(1));
         assertEquals(Integer.valueOf(1), list.get(0));
         assertEquals(Integer.valueOf(2), list.get(1));
+    }
+
+    @Test
+    void testAddAllAfterSourceFailure() {
+        final SetUniqueList<Integer> list = SetUniqueList.setUniqueList(new ArrayList<>());
+        final IllegalStateException failure = new IllegalStateException();
+        final List<Integer> source = new AbstractList<Integer>() {
+            @Override
+            public Integer get(final int index) {
+                if (index == 0) {
+                    return 1;
+                }
+                throw failure;
+            }
+
+            @Override
+            public int size() {
+                return 2;
+            }
+        };
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> list.addAll(source)));
+        assertTrue(list.isEmpty());
+        assertTrue(list.asSet().isEmpty());
+        assertTrue(list.add(1));
+    }
+
+    @Test
+    void testAddAllKeepsOnlyAcceptedPrefixOnFailure() {
+        final AssertionError failure = new AssertionError();
+        final List<Integer> backing = new ArrayList<Integer>() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public boolean addAll(final int index, final Collection<? extends Integer> values) {
+                add(index, values.iterator().next());
+                throw failure;
+            }
+        };
+        final SetUniqueList<Integer> list = SetUniqueList.setUniqueList(backing);
+        final Set<Integer> view = list.asSet();
+        list.add(4);
+        assertSame(failure, assertThrows(AssertionError.class, () -> list.addAll(0, Arrays.asList(4, 1, 1, null, 2))));
+        assertEquals(Arrays.asList(1, 4), list);
+        assertEquals(new HashSet<>(list), view);
+        assertFalse(list.add(1));
+        assertTrue(list.add(null));
+        assertTrue(list.add(2));
+        assertEquals(Arrays.asList(1, 4, null, 2), list);
+    }
+
+    @Test
+    void testAddRejectedByFixedSizeList() {
+        final List<Integer> backing = Arrays.asList(1);
+        final SetUniqueList<Integer> list = new SetUniqueList<>(backing, new HashSet<>(backing));
+        assertThrows(UnsupportedOperationException.class, () -> list.add(0, 2));
+        assertFalse(list.contains(2));
+        assertThrows(UnsupportedOperationException.class, () -> list.addAll(Arrays.asList(1, 2, 3)));
+        assertEquals(new HashSet<>(backing), list.asSet());
+        assertThrows(UnsupportedOperationException.class, () -> list.add(2));
     }
 
     @Test
