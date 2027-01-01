@@ -22,6 +22,7 @@ import java.io.ObjectInputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -225,7 +226,12 @@ public class SetUniqueList<E> extends AbstractSerializableListDecorator<E> {
         // adds element if it is not contained already
         if (!set.contains(object)) {
             set.add(object);
-            super.add(index, object);
+            try {
+                super.add(index, object);
+            } catch (final RuntimeException | Error failure) {
+                removeAbsentValues(Collections.singletonList(object), failure);
+                throw failure;
+            }
         }
     }
 
@@ -268,12 +274,17 @@ public class SetUniqueList<E> extends AbstractSerializableListDecorator<E> {
             throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + size());
         }
         final List<E> temp = new ArrayList<>();
-        for (final E e : coll) {
-            if (set.add(e)) {
-                temp.add(e);
+        try {
+            for (final E e : coll) {
+                if (set.add(e)) {
+                    temp.add(e);
+                }
             }
+            return super.addAll(index, temp);
+        } catch (final RuntimeException | Error failure) {
+            removeAbsentValues(temp, failure);
+            throw failure;
         }
-        return super.addAll(index, temp);
     }
 
     /**
@@ -380,6 +391,25 @@ public class SetUniqueList<E> extends AbstractSerializableListDecorator<E> {
                 || value.getClass() == Integer.class || value.getClass() == Long.class;
     }
 
+    /**
+     * A failed insertion or removal may have changed only a prefix of the
+     * backing list. Reconcile the staged values against what remains in the
+     * list and keep the original exception if reconciliation also fails.
+     */
+    private void removeAbsentValues(final List<E> values, final Throwable failure) {
+        try {
+            for (final E value : values) {
+                if (!decorated().contains(value)) {
+                    set.remove(value);
+                }
+            }
+        } catch (final RuntimeException | Error reconciliationFailure) {
+            if (reconciliationFailure != failure) {
+                failure.addSuppressed(reconciliationFailure);
+            }
+        }
+    }
+
     @Override
     public boolean removeAll(final Collection<?> coll) {
         // The exact ArrayList/HashSet combination can compact one backing-array
@@ -446,21 +476,7 @@ public class SetUniqueList<E> extends AbstractSerializableListDecorator<E> {
                 return false;
             });
         } catch (final RuntimeException | Error failure) {
-            // A backing list may have removed a prefix before the exception.
-            // ArrayList, for example, can leave the list wholly unchanged.
-            // Reconcile only observed matches that actually disappeared and
-            // preserve the original exception if the backing set also fails.
-            try {
-                for (final E value : matched) {
-                    if (!decorated().contains(value)) {
-                        set.remove(value);
-                    }
-                }
-            } catch (final RuntimeException | Error reconciliationFailure) {
-                if (reconciliationFailure != failure) {
-                    failure.addSuppressed(reconciliationFailure);
-                }
-            }
+            removeAbsentValues(matched, failure);
             throw failure;
         }
         if (changed) {
