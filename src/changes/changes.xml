@@ -113,13 +113,14 @@
     <action type="fix" dev="ggregory" due-to="Naveed Khan, Gary Gregory">Fix TransformedMultiValuedMap.putAll(K, Iterable) NPE for null value transformer (#731).</action>
     <action type="fix" dev="ggregory" due-to="Gary Gregory">Fix AbstractReferenceMap.ReferenceEntry.setValue(V) to throw NullPointerException on null input (contract).</action>
     <action type="fix" dev="ggregory" due-to="Manfred Baedke, Gary Gregory" issue="COLLECTIONS-900">Preserve iteration state, subclass behavior, and later child additions when chaining IteratorChain instances. Reject detected cycles during traversal and removal (#730, #755).</action>
+    <action type="fix" dev="ggregory" due-to="João Victor Emmanuell, Gary Gregory">[javadoc] Fix typo in CountingBloomFilter (#768).</action>
     <action type="fix" dev="hsoliwal" due-to="Hitesh Soliwal">LRUMap: a null key put into a full map is reachable again through get(null), containsKey(null) and remove(null). AbstractHashedMap.reuseEntry now stores convertKey(key), as createEntry does. The pull request states that upstream master has the same defect (hsoliwal/commons-collections#84).</action>
     <action type="fix" dev="hsoliwal" due-to="Hitesh Soliwal">[test] TreeListArrayStorageProof records the reference ArrayList's IndexOutOfBoundsException subclasses at the List-contract level, so JDK 8's ArrayIndexOutOfBoundsException for remove(-1) no longer fails the comparison; TreeList itself must still throw exactly IndexOutOfBoundsException. PermutationIteratorArrayContract checks the short-source snapshot by identity instead of List.equals, which on JDK 8 to 10 called the payload's equals. Test code only (hsoliwal/commons-collections#104).</action>
     <!-- ADD -->
     <action type="add" dev="hsoliwal" due-to="Hitesh Soliwal">[build] Opt-in POM profiles m3-quality-verify, m3-quality-security and m3-quality-sonar (hsoliwal/commons-collections#19), and chromellm-advice (hsoliwal/commons-collections#82, #89). They are inactive unless selected; chromellm-advice is activated by -Dchromellm.advice=true and never changes the build result.</action>
     <action type="add" dev="hsoliwal" due-to="Hitesh Soliwal">[build] The Java CI workflow (maven.yml) can also be started manually through workflow_dispatch; its other triggers, Java matrix and Maven goal are unchanged (hsoliwal/commons-collections#105).</action>
     <!-- UPDATE -->
-    <action type="update" dev="ggregory" due-to="Gary Gregory">Bump org.apache.commons:commons-parent from 104 to 107.</action>
+    <action type="update" dev="ggregory" due-to="Gary Gregory">Bump org.apache.commons:commons-parent from 104 to 108.</action>
     <action type="update" dev="ggregory" due-to="Gary Gregory">[test] Bump com.google.guava:guava-testlib from 33.6.0-jre to 33.7.1-jre (#733).</action>
     <action type="update" dev="ggregory" due-to="Gary Gregory">[test] Bump org.easymock:easymock from 5.6.0 to 5.7.0 (#732).</action>
     <action type="update" dev="ggregory" due-to="Gary Gregory">[test] Bump org.apache.commons:commons-lang3 from 3.20.0 to 3.22.0.</action>
