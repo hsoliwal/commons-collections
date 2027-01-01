@@ -434,9 +434,39 @@ public class SetUniqueList<E> extends AbstractSerializableListDecorator<E> {
      */
     @Override
     public boolean removeIf(final Predicate<? super E> filter) {
-        final boolean result = super.removeIf(filter);
-        set.removeIf(filter);
-        return result;
+        Objects.requireNonNull(filter, "filter");
+        final List<E> matched = new ArrayList<>();
+        final boolean changed;
+        try {
+            changed = super.removeIf(value -> {
+                if (filter.test(value)) {
+                    matched.add(value);
+                    return true;
+                }
+                return false;
+            });
+        } catch (final RuntimeException | Error failure) {
+            // A backing list may have removed a prefix before the exception.
+            // ArrayList, for example, can leave the list wholly unchanged.
+            // Reconcile only observed matches that actually disappeared and
+            // preserve the original exception if the backing set also fails.
+            try {
+                for (final E value : matched) {
+                    if (!decorated().contains(value)) {
+                        set.remove(value);
+                    }
+                }
+            } catch (final RuntimeException | Error reconciliationFailure) {
+                if (reconciliationFailure != failure) {
+                    failure.addSuppressed(reconciliationFailure);
+                }
+            }
+            throw failure;
+        }
+        if (changed) {
+            matched.forEach(set::remove);
+        }
+        return changed;
     }
 
     /**
